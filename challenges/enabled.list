@@ -1,0 +1,6 @@
+# One challenge script filename per line.
+# Comment out with # to disable.
+
+01_weak_sudo_vim.sh
+02_web_sqli_portal.sh
+
