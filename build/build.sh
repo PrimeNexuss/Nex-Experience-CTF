@@ -74,7 +74,7 @@ label nexus
   initrd=/install.amd/initrd.gz
 ISOLINUX
 
-# Create boot message - NEX-EXPERIENCE ASCII ART (figlet "big" font)
+# Create boot message - NEX-EXPERIENCE ASCII ART
 sudo tee "$WORK_DIR/edit/isolinux/boot.txt" > /dev/null << 'BOOTMSG'
 
 ================================================================================
@@ -230,7 +230,7 @@ if [ -f "/cdrom/preseed/nex_experience.jpg" ]; then
     cp /cdrom/preseed/nex_experience.jpg /srv/samba/share/
 fi
 
-# Setup MOTD with NEX-EXPERIENCE ASCII art (figlet "big" font)
+# Setup MOTD with NEX-EXPERIENCE ASCII art
 cat > /etc/motd << 'MOTD'
 
 ================================================================================
@@ -286,7 +286,7 @@ iface eth0 inet dhcp
 IFACES
 fi
 
-# Create USER FLAG with NEXUS ASCII art (figlet "big" font)
+# Create USER FLAG
 cat > /home/nexus/user.txt << 'USERFLAG'
 
 ================================================================================
@@ -311,7 +311,7 @@ USERFLAG
 chown nexus:nexus /home/nexus/user.txt
 chmod 644 /home/nexus/user.txt
 
-# Create ROOT FLAG with ROOT ASCII art (figlet "big" font)
+# Create ROOT FLAG
 cat > /root/root.txt << 'ROOTFLAG'
 
 ================================================================================
@@ -335,7 +335,7 @@ ROOTFLAG
 
 chmod 600 /root/root.txt
 
-# Create SUID binaries for privilege escalation (GTFOBins)
+# Create SUID binaries for privilege escalation
 mkdir -p /home/nexus/bin
 cp /usr/bin/find /home/nexus/bin/
 cp /usr/bin/nmap /home/nexus/bin/
@@ -372,7 +372,6 @@ fi
 CHALLENGE_ROOT="/cdrom/preseed/challenges"
 if [ -f "$CHALLENGE_ROOT/enabled.list" ]; then
     while IFS= read -r challenge || [ -n "$challenge" ]; do
-        # Skip blanks/comments
         [ -z "$challenge" ] && continue
         case "$challenge" in
             \#*) continue ;;
@@ -394,22 +393,22 @@ CHROOT
 
 sudo chmod +x "$WORK_DIR/edit/preseed/chroot_setup.sh"
 
-# Copy cover image if it exists (ONLY to preseed directory)
+# Copy cover image if it exists
 echo -e "${GREEN}[+] Adding cover image...${NC}"
 if [ -f "nex_experience.jpg" ]; then
     sudo cp nex_experience.jpg "$WORK_DIR/edit/preseed/"
 fi
 
-# Copy VM validator into installer media so late_command can install it
+# Copy VM validator into installer media
 if [ -f "../scripts/validate_vm.sh" ]; then
-    sudo cp ../scripts/validate_vm.sh "$WORK_DIR/edit/preseed/validate_vm.sh"
+    sudo cp "../scripts/validate_vm.sh" "$WORK_DIR/edit/preseed/validate_vm.sh"
     sudo chmod +x "$WORK_DIR/edit/preseed/validate_vm.sh"
 fi
 
 # Copy challenge modules into installer media
 if [ -d "../challenges" ]; then
     sudo mkdir -p "$WORK_DIR/edit/preseed/challenges"
-    sudo cp -a ../challenges/. "$WORK_DIR/edit/preseed/challenges/"
+    sudo cp -a "../challenges/." "$WORK_DIR/edit/preseed/challenges/"
 fi
 
 # Repack ISO
@@ -428,11 +427,10 @@ sudo xorriso -as mkisofs \
     -o "$OUTPUT_ISO" \
     "$WORK_DIR/edit"
 
+# Clean final output - NO credentials shown
 echo -e "${GREEN}[+] Build complete! ISO created: $OUTPUT_ISO${NC}"
 echo -e "${GREEN}[+] Size: $(du -h "$OUTPUT_ISO" | cut -f1)${NC}"
 echo -e "${GREEN}[+] Test with: qemu-system-x86_64 -cdrom \"$OUTPUT_ISO\" -m 2048${NC}"
+echo -e "${GREEN}[+] ISO build finished successfully!${NC}"
 echo ""
-echo -e "${GREEN}[+] Credentials:${NC}"
-echo -e "  User: nexus / nexuspass123"
-echo -e "  Rabbit hole: prime / prime123"
-echo -e "  SUID binaries in /home/nexus/bin for privesc: find, nmap, mount"
+echo -e "${GREEN}[+] The ISO is ready for testing.${NC}"

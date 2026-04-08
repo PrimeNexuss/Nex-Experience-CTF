@@ -37,7 +37,7 @@ README.md    -> Public project overview
 git clone https://github.com/PrimeNexuss/Nex-Experience-CTF.git
 cd Nex-Experience-CTF/build
 chmod +x build.sh
-./build.sh
+sudo ./build.sh
 ```
 
 ---
