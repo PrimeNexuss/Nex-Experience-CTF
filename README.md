@@ -1,34 +1,27 @@
 # Nex-Experience CTF ISO 🔥
 
-A custom Debian-based Capture The Flag (CTF) virtual machine built for cybersecurity training, red teaming practice, and hands-on exploitation.
-
----
+Nex-Experience is a Debian-based **CTF virtual machine ISO** for cybersecurity training, red teaming practice, and hands-on exploitation.
 
 ## 🚀 Features
 
-* Fully automated installation
-* Vulnerable services
-* Privilege escalation paths
-* Hidden flags (user & root)
-* Steganography challenges
-* Wordlist-based attacks
+- Fully automated installation (preseed)
+- Vulnerable services and misconfigurations
+- Privilege escalation paths
+- Hidden flags (user & root)
+- Steganography + wordlist-style challenges
 
----
+## 📁 Project structure
 
-## 📁 Project Structure
-
-- `build/`: ISO builder (and cached inputs)
-  - `build/build.sh`: main build script
-  - `build/debian-13.4.0-amd64-netinst.iso`: upstream Debian installer ISO (cached)
-  - `build/isohdpfx.bin`: extracted isohybrid MBR template (cached; can be regenerated)
-- `config/`: build/config inputs (e.g. `iso_config`)
-- `docs/`: project documentation
-- `work/`: build working directory (auto-generated; safe to delete; re-created on build)
-- `output/`: final build artifacts (the custom ISO lands here)
-- `assets/`: images for documentation/UI (e.g. `assets/nex-experience.png`)
-- `scripts/`: reserved for helper scripts (currently empty)
-
----
+- `build/` — ISO builder (and cached inputs)
+  - `build/build.sh` — main build script
+  - `build/debian-13.4.0-amd64-netinst.iso` — upstream Debian installer ISO (cached)
+  - `build/isohdpfx.bin` — extracted isohybrid MBR template (cached; regenerable)
+- `config/` — build/config inputs (e.g. `config/iso_config`)
+- `docs/` — documentation
+- `assets/` — images for documentation/UI
+- `work/` — build working directory (auto-generated; safe to delete)
+- `output/` — build artifacts (final ISO lands here)
+- `scripts/` — reserved for helper scripts (currently empty)
 
 ## 🛠️ Build
 
@@ -39,13 +32,11 @@ chmod +x build.sh
 ./build.sh
 ```
 
-The output ISO will be written to:
+Output:
 
 - `output/Nex-Experience-CTF.iso`
 
----
-
-## ▶️ Run
+## ▶️ Run (QEMU)
 
 ```bash
 qemu-system-x86_64 -cdrom "output/Nex-Experience-CTF.iso" -m 2048
@@ -53,20 +44,12 @@ qemu-system-x86_64 -cdrom "output/Nex-Experience-CTF.iso" -m 2048
 
 ## 🎯 Objectives
 
-* Capture **user flag**
-* Escalate privileges
-* Capture **root flag**
+- Capture the **user flag**
+- Escalate privileges
+- Capture the **root flag**
 
----
-
-## 🔐 Credentials (inside the VM)
-
-- `nexus / nexuspass123`
-- Rabbit hole user: `prime / prime123`
-
----
 
 ## ⚠️ Disclaimer
 
-This project is intended for **educational and ethical hacking practice only**.
+Educational use only. Do not use against systems you don’t own or have explicit permission to test.
 
