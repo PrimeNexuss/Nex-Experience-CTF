@@ -1,0 +1,24 @@
+# Build work directory (regenerated every build)
+work/
+
+# Output artifacts (generated)
+output/
+*.iso
+
+# Cached upstream installer ISOs (huge; download during build or via docs)
+build/*.iso
+
+# Extracted isohybrid MBR template (can be regenerated)
+build/isohdpfx.bin
+
+# Logs
+*.log
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
