@@ -335,7 +335,7 @@ fi
 
 # Repack ISO
 echo -e "${GREEN}[+] Repacking ISO...${NC}"
-OUTPUT_ISO="$OUTPUT_DIR/Nex-Experience-CTF-Debian12.iso"
+OUTPUT_ISO="$OUTPUT_DIR/Nex-Experience-CTF.iso"
 sudo xorriso -as mkisofs \
     -r -V "Nex-Experience-CTF" \
     -J -joliet-long \
