@@ -26,7 +26,7 @@ ISO_URL="https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.4.0
 ISO_NAME="debian-13.4.0-amd64-netinst.iso"
 
 if [ ! -f "$ISO_NAME" ]; then
-    echo -e "${GREEN}[+] Downloading Debian 12 ISO...${NC}"
+    echo -e "${GREEN}[+] Downloading Debian ISO...${NC}"
     wget --show-progress $ISO_URL
 fi
 
@@ -70,7 +70,7 @@ display boot.txt
 label nexus
   menu label ^Nex-Experience CTF - Boot System
   kernel /install.amd/vmlinuz
-  append auto=true priority=critical file=/preseed/preseed.cfg vga=788 --- quiet
+  append auto=true priority=critical preseed/file=/cdrom/preseed/preseed.cfg vga=788 --- quiet
   initrd=/install.amd/initrd.gz
 ISOLINUX
 
@@ -104,6 +104,8 @@ d-i keyboard-configuration/xkb-keymap select us
 
 # Network
 d-i netcfg/choose_interface select auto
+d-i netcfg/disable_autoconfig boolean false
+d-i netcfg/dhcp_timeout string 60
 d-i netcfg/get_hostname string nex-experience
 d-i netcfg/get_domain string ctf
 
@@ -129,20 +131,21 @@ d-i passwd/user-password-again password nexuspass123
 
 # Software selection
 tasksel tasksel/first multiselect standard
-d-i pkgsel/include string openssh-server,vsftpd,samba,apache2,steghide,stegseek,nmap,figlet,toilet,sudo
+d-i pkgsel/include string openssh-server vsftpd samba apache2 steghide stegseek nmap figlet toilet sudo
 
 # Boot loader
 d-i grub-installer/only_debian boolean true
-d-i grub-installer/bootdev string /dev/sda
+d-i grub-installer/bootdev string default
 
 # Finish
 d-i finish-install/reboot_in_progress note
 
 # LATE COMMAND - runs in target system chroot
 d-i preseed/late_command string \
-    cp /preseed/chroot_setup.sh /target/tmp/; \
-    chmod +x /target/tmp/chroot_setup.sh; \
-    in-target /tmp/chroot_setup.sh
+    cp /cdrom/preseed/chroot_setup.sh /target/root/chroot_setup.sh; \
+    chmod +x /target/root/chroot_setup.sh; \
+    in-target /bin/bash /root/chroot_setup.sh; \
+    in-target rm -f /root/chroot_setup.sh
 PRESEED
 
 # Create the chroot setup script
@@ -222,9 +225,9 @@ nexuspass123
 PASSWORDS
 
 # Copy cover image from preseed if it exists
-if [ -f "/preseed/nex_experience.jpg" ]; then
-    cp /preseed/nex_experience.jpg /var/www/html/
-    cp /preseed/nex_experience.jpg /srv/samba/share/
+if [ -f "/cdrom/preseed/nex_experience.jpg" ]; then
+    cp /cdrom/preseed/nex_experience.jpg /var/www/html/
+    cp /cdrom/preseed/nex_experience.jpg /srv/samba/share/
 fi
 
 # Setup MOTD with NEX-EXPERIENCE ASCII art (figlet "big" font)
@@ -244,6 +247,44 @@ cat > /etc/motd << 'MOTD'
 ================================================================================
 
 MOTD
+
+# Show branding before login prompt too
+cat > /etc/issue << 'ISSUE'
+
+================================================================================
+ _   _               ______                        _                          
+| \ | |             |  ____|                      (_)                         
+|  \| | _____  __   | |__  __  __ _ __   ___ _ __  _  ___ _ __   ___ ___     
+| . ` |/ _ \ \/ /   |  __| \ \/ /| '_ \ / _ \ '__|| |/ _ \ '_ \ / __/ _ \   
+| |\  |  __/>  <    | |____ >  < | |_) |  __/ |   | |  __/ | | | (_|  __/   
+|_| \_|\___/_/\_\   |______/_/\_\| .__/ \___|_|   |_|\___|_| |_|\___\___|   
+                                 | |                                         
+                                 |_|                                         
+================================================================================
+Nex-Experience CTF - authorized training environment only
+================================================================================
+
+ISSUE
+
+cat > /etc/issue.net << 'ISSUENET'
+Nex-Experience CTF - authorized training environment only
+ISSUENET
+
+# Ensure the VM gets an IP from DHCP on first boot
+if [ -f /etc/network/interfaces ]; then
+cat > /etc/network/interfaces << 'IFACES'
+source /etc/network/interfaces.d/*
+
+auto lo
+iface lo inet loopback
+
+allow-hotplug enp0s3
+iface enp0s3 inet dhcp
+
+allow-hotplug eth0
+iface eth0 inet dhcp
+IFACES
+fi
 
 # Create USER FLAG with NEXUS ASCII art (figlet "big" font)
 cat > /home/nexus/user.txt << 'USERFLAG'
@@ -321,6 +362,32 @@ echo 'alias sudo="echo Not today, hacker."' >> /home/prime/.bashrc
 # Enable services
 systemctl enable vsftpd smbd apache2
 
+# Install VM validation helper from installer media
+if [ -f /cdrom/preseed/validate_vm.sh ]; then
+    cp /cdrom/preseed/validate_vm.sh /usr/local/bin/.nx-healthcheck
+    chmod +x /usr/local/bin/.nx-healthcheck
+fi
+
+# Run optional modular challenge scripts
+CHALLENGE_ROOT="/cdrom/preseed/challenges"
+if [ -f "$CHALLENGE_ROOT/enabled.list" ]; then
+    while IFS= read -r challenge || [ -n "$challenge" ]; do
+        # Skip blanks/comments
+        [ -z "$challenge" ] && continue
+        case "$challenge" in
+            \#*) continue ;;
+        esac
+
+        challenge_script="$CHALLENGE_ROOT/scripts/$challenge"
+        if [ -f "$challenge_script" ]; then
+            echo "[+] Running challenge: $challenge"
+            /bin/bash "$challenge_script"
+        else
+            echo "[!] Challenge script not found: $challenge_script"
+        fi
+    done < "$CHALLENGE_ROOT/enabled.list"
+fi
+
 # Clean up
 rm -f /tmp/chroot_setup.sh
 CHROOT
@@ -331,6 +398,18 @@ sudo chmod +x "$WORK_DIR/edit/preseed/chroot_setup.sh"
 echo -e "${GREEN}[+] Adding cover image...${NC}"
 if [ -f "nex_experience.jpg" ]; then
     sudo cp nex_experience.jpg "$WORK_DIR/edit/preseed/"
+fi
+
+# Copy VM validator into installer media so late_command can install it
+if [ -f "../scripts/validate_vm.sh" ]; then
+    sudo cp ../scripts/validate_vm.sh "$WORK_DIR/edit/preseed/validate_vm.sh"
+    sudo chmod +x "$WORK_DIR/edit/preseed/validate_vm.sh"
+fi
+
+# Copy challenge modules into installer media
+if [ -d "../challenges" ]; then
+    sudo mkdir -p "$WORK_DIR/edit/preseed/challenges"
+    sudo cp -a ../challenges/. "$WORK_DIR/edit/preseed/challenges/"
 fi
 
 # Repack ISO
