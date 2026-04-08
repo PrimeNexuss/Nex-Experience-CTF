@@ -22,3 +22,7 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Future project sandboxes (ignored by default)
+projects/
+project*/
+
