@@ -12,6 +12,7 @@ A custom Debian-based Capture The Flag (CTF) virtual machine built for cybersecu
 * Hidden flags (user & root)
 * Steganography challenges
 * Wordlist-based attacks
+* Primary **IPv4 shown on login** (after the MOTD banner)
 
 ---
 
@@ -28,6 +29,17 @@ work/        -> Temporary build workspace
 output/      -> Generated ISO (ignored)
 README.md    -> Public project overview
 ```
+
+---
+
+## ✨ Installer reliability
+
+* **Proper boot** — kernel + initrd paths are detected; `initrd=` is on the same boot line as the kernel (avoids broken installer boot).
+* **Debian 12 (Bookworm)** — stable netinst base; predictable preseed behaviour.
+* **Sane wired networking** — `dhcpcd` requests DHCP on any Ethernet NIC (works with `ens3`, `ens33`, `enp0s3`, `eth0`, etc.); `/etc/network/interfaces` is loopback-only so fixed names do not break other hypervisors.
+* **Automatic networking in preseed** — installer and installed system get DHCP where available (VMs and typical hardware).
+* **Cleaner install flow** — isolinux labels, expert/debug option, and validated repack path.
+* **Login IP hint** — `/etc/profile.d/nex-ip.sh` prints your primary IPv4 once per session (ASCII MOTD unchanged).
 
 ---
 
