@@ -26,7 +26,7 @@ config/      -> Build configuration
 docs/        -> Documentation
 scripts/     -> Helper automation (`validate_vm.sh`)
 work/        -> Temporary build workspace
-output/      -> Generated ISO (ignored)
+output/      -> Generated ISO (should go in here)
 README.md    -> Public project overview
 ```
 
