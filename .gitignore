@@ -22,6 +22,38 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Assets and media files (large, can be regenerated)
+assets/*.jpg
+assets/*.png
+assets/*.gif
+**/*.jpg
+**/*.png
+**/*.gif
+
+# Database files (generated during CTF runtime)
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+
+# Temporary files and runtime data
+**/*.tmp
+**/*.temp
+**/cache/
+**/logs/
+
+# Challenge runtime files
+**/portal/
+**/.hidden/
+**/.secrets/
+
+# Walkthrough and documentation (keep private)
+WALKTHROUGH.md
+walkthrough.md
+# Allow README.md but exclude other markdown files
+!README.md
+*.md
+!README.md
+
 # Future project sandboxes (ignored by default)
 projects/
 project*/

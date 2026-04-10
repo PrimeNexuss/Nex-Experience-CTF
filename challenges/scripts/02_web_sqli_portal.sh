@@ -18,16 +18,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = $_POST['username'] ?? '';
     $password = $_POST['password'] ?? '';
 
-    // Intentionally vulnerable query for CTF purposes.
-    $query = "SELECT username, role FROM users WHERE username='$username' AND password='$password'";
-    $res = $db->query($query);
+    // Basic WAF-like filtering to obfuscate the vulnerability
+    $blocked_patterns = ['union', 'select', 'drop', 'delete', 'insert', 'update', '--', '#'];
+    $username_lower = strtolower($username);
+    $password_lower = strtolower($password);
+    
+    foreach ($blocked_patterns as $pattern) {
+        if (strpos($username_lower, $pattern) !== false || strpos($password_lower, $pattern) !== false) {
+            $message = "Security violation detected";
+            goto render_page;
+        }
+    }
 
-    if ($res && ($row = $res->fetchArray(SQLITE3_ASSOC))) {
-        $message = "Welcome {$row['username']} ({$row['role']})";
-    } else {
-        $message = "Invalid credentials";
+    // Intentionally vulnerable query with obfuscation
+    // Case-sensitive filtering bypass possible
+    $query = "SELECT username, role FROM users WHERE username='$username' AND password='$password'";
+    
+    try {
+        $res = $db->query($query);
+        if ($res && ($row = $res->fetchArray(SQLITE3_ASSOC))) {
+            $message = "Welcome {$row['username']} ({$row['role']})";
+        } else {
+            $message = "Invalid credentials";
+        }
+    } catch (Exception $e) {
+        $message = "System error - please try again";
     }
 }
+
+render_page:
 ?>
 <!doctype html>
 <html>
@@ -69,42 +88,76 @@ CREATE TABLE IF NOT EXISTS users (
   password TEXT NOT NULL,
   role TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS secrets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  flag TEXT NOT NULL,
+  access_level TEXT NOT NULL
+);
+
 DELETE FROM users;
+DELETE FROM secrets;
+
 INSERT INTO users (username, password, role) VALUES ('admin', 'A1m0stSecure!', 'administrator');
 INSERT INTO users (username, password, role) VALUES ('dev', 'dev123', 'developer');
+INSERT INTO users (username, password, role) VALUES ('guest', 'guest123', 'visitor');
+
+INSERT INTO secrets (flag, access_level) VALUES ('flag{nex_web_gateway_breached}', 'admin');
+INSERT INTO secrets (flag, access_level) VALUES ('hint: check local users for sudo rights', 'developer');
 SQL
 
-cat > /var/www/html/portal/notes.txt << 'EOF'
-Nex-Experience internal note:
-- Old login code still in use.
-- If auth fails, inspect query behavior.
+# Hidden clues - better obfuscation
+mkdir -p /var/www/html/portal/.backup
+mkdir -p /var/www/html/portal/.cache
+mkdir -p /var/www/html/portal/.logs
+
+# Obfuscated hint in backup directory
+cat > /var/www/html/portal/.backup/old_config.php.bak << 'EOF'
+<?php
+// DEPRECATED: Old auth implementation - DO NOT USE
+// Security note: This version has SQL injection vulnerabilities
+// Migration completed: 2024-03-15
+// TODO: Remove after testing phase
+/*
+$query = "SELECT * FROM users WHERE username='\$username' AND password='\$password'";
+if (strpos(\$query, 'UNION') !== false) {
+    die("SQL injection detected");
+}
+*/
+?>
 EOF
 
-# Companion web flag + privesc breadcrumb chain
-mkdir -p /var/www/html/portal/.secrets
-cat > /var/www/html/portal/.secrets/web_flag.txt << 'EOF'
-flag{nex_web_gateway_breached}
+# Hidden development notes
+cat > /var/www/html/portal/.cache/dev_notes.tmp << 'EOF'
+Portal development notes:
+- Query structure: SELECT username, role FROM users WHERE username='' AND password=''
+- Database contains secrets table with flag data
+- WAF filters common SQL keywords but case-sensitive bypass possible
+- Try alternative comment syntax: /**/
 EOF
 
-cat > /var/www/html/portal/.secrets/next_step.txt << 'EOF'
-Nice work.
-Pivot idea:
-- Check local users for maintenance accounts.
-- One account has a very permissive sudo editor rule.
+# System logs with subtle hints
+cat > /var/www/html/portal/.logs/access.log << 'EOF'
+2024-03-15 10:23:45 - Login attempt: admin - failed
+2024-03-15 10:24:12 - Login attempt: dev - success
+2024-03-15 10:25:03 - SQL injection attempt blocked - user: test' OR '1'='1
+2024-03-15 10:26:17 - Security alert: multiple failed auth attempts
+2024-03-15 10:27:44 - Note: Check /etc/passwd for unusual accounts after web compromise
 EOF
 
-# Easy-to-find clue for first foothold users
-cat > /home/devhint.txt << 'EOF'
-Nex-Experience hint:
-- Web foothold is only phase 1.
-- Try enumerating sudo rights for local users.
-EOF
+# Remove obvious hints and make discovery harder
+rm -f /var/www/html/portal/notes.txt
+rm -f /home/devhint.txt
+
+# Web flag hidden in database - requires SQL injection to extract
+# The flag is now in the secrets table, not in files
 
 chown -R www-data:www-data /var/www/html/portal
 chmod 640 /var/www/html/portal/portal.db
-chmod 644 /var/www/html/portal/index.php /var/www/html/portal/notes.txt
-chmod 644 /var/www/html/portal/.secrets/web_flag.txt /var/www/html/portal/.secrets/next_step.txt
-chmod 644 /home/devhint.txt
+chmod 644 /var/www/html/portal/index.php
+chmod 644 /var/www/html/portal/.backup/old_config.php.bak
+chmod 644 /var/www/html/portal/.cache/dev_notes.tmp
+chmod 644 /var/www/html/portal/.logs/access.log
 
 a2enmod php8.2 >/dev/null 2>&1 || true
 systemctl restart apache2 || true

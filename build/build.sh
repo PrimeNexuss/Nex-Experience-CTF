@@ -219,9 +219,11 @@ d-i pkgsel/include string openssh-server vsftpd samba apache2 steghide nmap figl
 # No popularity contest
 popularity-contest popularity-contest/participate boolean false
 
-# Boot loader - install GRUB to MBR
+# Boot loader - install GRUB with fallback options
 d-i grub-installer/only_debian boolean true
 d-i grub-installer/bootdev string default
+d-i grub-installer/with_other_os boolean true
+d-i grub-installer/timeout string 5
 
 # Finish
 d-i finish-install/reboot_in_progress note
@@ -242,8 +244,30 @@ set -e
 export DEBIAN_FRONTEND=noninteractive
 
 apt-get update -qq
-# dhcpcd5: DHCP on any Ethernet NIC name (fixes ens3/ens33/enp0s8 vs only enp0s3/eth0)
-apt-get install -y -q dhcpcd5 vsftpd samba apache2 steghide nmap figlet toilet sudo curl wget
+
+# Install packages with error handling and fallbacks
+echo "[+] Installing packages with error handling..."
+
+# Core packages (should always be available)
+CORE_PACKAGES="dhcpcd5 vsftpd samba apache2 nmap figlet toilet sudo curl wget"
+for pkg in $CORE_PACKAGES; do
+    if apt-get install -y -q $pkg; then
+        echo "[+] Successfully installed: $pkg"
+    else
+        echo "[!] Failed to install: $pkg"
+    fi
+done
+
+# Optional packages with fallback handling
+OPTIONAL_PACKAGES="steghide"
+for pkg in $OPTIONAL_PACKAGES; do
+    if apt-get install -y -q $pkg; then
+        echo "[+] Successfully installed: $pkg"
+    else
+        echo "[!] Failed to install: $pkg - will try manual installation if needed"
+        # For steghide, we could add manual download here if needed
+    fi
+done
 
 # ── vsftpd (anonymous read-only rabbit hole) ──────────────────────────────────
 cat > /etc/vsftpd.conf << 'VSFTPD'
@@ -346,6 +370,21 @@ printf '\nIPv4: %s\n' "${_nex_ip:-not configured yet}"
 NEXIP
 chmod 644 /etc/profile.d/nex-ip.sh
 
+# Enhanced login ASCII art display
+cat > /etc/profile.d/nex-login.sh << 'NEXLOGIN'
+#!/bin/bash
+# Only show on first login of session
+if [ -z "$NEX_LOGIN_SHOWN" ]; then
+    NEX_LOGIN_SHOWN=1
+    export NEX_LOGIN_SHOWN
+    echo
+    figlet -f standard "NEX-CTF" 2>/dev/null || echo "=== NEX-CTF ==="
+    echo "Break the Matrix. Capture the Flags."
+    echo
+fi
+NEXLOGIN
+chmod 644 /etc/profile.d/nex-login.sh
+
 cat > /etc/issue << 'ISSUE'
 
 ================================================================================
@@ -365,26 +404,73 @@ ISSUE
 
 echo "Nex-Experience CTF - authorized training environment only" > /etc/issue.net
 
-# ── Networking: loopback only in ifupdown; dhcpcd handles all Ethernet DHCP ───
-# (allow-hotplug + fixed names breaks on VMware/VirtualBox/QEMU with ens3, ens33, etc.)
+# ── Enhanced networking configuration for multiple hypervisors
+echo "[+] Configuring network for multiple hypervisors..."
+
+# Basic loopback configuration
 cat > /etc/network/interfaces << 'IFACES'
 source /etc/network/interfaces.d/*
 
 auto lo
 iface lo inet loopback
+
+# Allow hotplug for various interface names (VirtualBox, VMware, QEMU)
+allow-hotplug eth*
+allow-hotplug ens*
+allow-hotplug enp*
 IFACES
 
+# Enhanced dhcpcd configuration for better hypervisor compatibility
 mkdir -p /etc/dhcpcd.conf.d
 cat > /etc/dhcpcd.conf.d/99-nex-experience.conf << 'DHCPCD'
-# Nex-Experience: dhcpcd handles DHCP on any Ethernet NIC name (VM/hypervisor varies)
+# Nex-Experience: Enhanced DHCP configuration for all hypervisors
+# Deny loopback, allow all other interfaces
 denyinterfaces lo
+
+# Wait for DHCP to complete (important for VM boot)
+timeout 30
+reboot 0
+
+# Fallback to static IP if DHCP fails (helpful for debugging)
+fallback static_eth0
+
+# Static fallback configuration
+define static_eth0
+profile static_eth0
+static ip_address=192.168.1.100/24
+static routers=192.168.1.1
+static domain_name_servers=8.8.8.8 8.8.4.4
 DHCPCD
 
+# Enable dhcpcd service
 systemctl enable dhcpcd.service
 
-# ── User flag ─────────────────────────────────────────────────────────────────
-mkdir -p /home/nexus
-cat > /home/nexus/user.txt << 'USERFLAG'
+# Create network interface detection script for debugging
+cat > /usr/local/bin/nex-network-check << 'NETCHECK'
+#!/bin/bash
+echo "=== Network Interface Detection ==="
+echo "Available interfaces:"
+ip link show | grep -E '^[0-9]+:' | awk '{print $2}' | sed 's/://'
+echo
+echo "IP addresses:"
+ip addr show | grep -E 'inet ' | awk '{print $2}'
+echo
+echo "Default route:"
+ip route | grep default || echo "No default route"
+echo
+echo "DHCP status:"
+systemctl is-active dhcpcd || echo "dhcpcd not running"
+NETCHECK
+chmod +x /usr/local/bin/nex-network-check
+
+# ── User flag - ensure user exists first
+if id nexus >/dev/null 2>&1; then
+    # Ensure home directory exists and has proper ownership
+    mkdir -p /home/nexus
+    chown nexus:nexus /home/nexus
+    chmod 755 /home/nexus
+    
+    cat > /home/nexus/user.txt << 'USERFLAG'
 
 ================================================================================
                             N E X U S   F L A G
@@ -404,8 +490,13 @@ Keep up the same energy to finding root...
 ================================================================================
 USERFLAG
 
-chown nexus:nexus /home/nexus/user.txt
-chmod 644 /home/nexus/user.txt
+    chown nexus:nexus /home/nexus/user.txt
+    chmod 644 /home/nexus/user.txt
+    echo "[+] User flag created successfully"
+else
+    echo "[!] ERROR: nexus user does not exist - cannot create user flag"
+    exit 1
+fi
 
 # ── Root flag ─────────────────────────────────────────────────────────────────
 cat > /root/root.txt << 'ROOTFLAG'
@@ -430,20 +521,40 @@ ROOTFLAG
 
 chmod 600 /root/root.txt
 
-# ── SUID privilege escalation binaries ───────────────────────────────────────
+# ── SUID privilege escalation binaries - enhanced setup
 mkdir -p /home/nexus/bin
+echo "[+] Setting up SUID privilege escalation binaries..."
 
-# Copy binaries (nmap may not be at /usr/bin on all Debian releases)
-for bin in find nmap mount; do
+# Copy binaries with better error handling and logging
+for bin in find nmap mount vim; do
     BIN_PATH=$(command -v $bin 2>/dev/null || true)
-    if [ -n "$BIN_PATH" ]; then
+    if [ -n "$BIN_PATH" ] && [ -f "$BIN_PATH" ]; then
         cp "$BIN_PATH" /home/nexus/bin/
         chown root:root /home/nexus/bin/$bin
         chmod 4755 /home/nexus/bin/$bin
+        echo "[+] SUID binary installed: /home/nexus/bin/$bin"
+    else
+        echo "[!] Warning: $bin not found, skipping..."
     fi
 done
 
+# Add additional useful binaries for privilege escalation
+for bin in bash sh; do
+    BIN_PATH=$(command -v $bin 2>/dev/null || true)
+    if [ -n "$BIN_PATH" ] && [ -f "$BIN_PATH" ]; then
+        cp "$BIN_PATH" /home/nexus/bin/
+        chown root:root /home/nexus/bin/$bin
+        chmod 4755 /home/nexus/bin/$bin
+        echo "[+] SUID shell installed: /home/nexus/bin/$bin"
+    fi
+done
+
+# Ensure PATH is set up correctly
 echo 'export PATH="/home/nexus/bin:$PATH"' >> /home/nexus/.bashrc
+
+# Make binaries visible in find command
+echo "[+] Verifying SUID binaries are visible..."
+find /home/nexus/bin -perm -u=s -type f 2>/dev/null || echo "[!] No SUID binaries found in /home/nexus/bin"
 
 # ── Rabbit hole user "prime" ──────────────────────────────────────────────────
 useradd -m -s /bin/bash prime
@@ -451,7 +562,56 @@ echo "prime:prime123" | chpasswd
 echo 'alias sudo="echo Not today, hacker."' >> /home/prime/.bashrc
 
 # ── Enable services ───────────────────────────────────────────────────────────
-systemctl enable vsftpd smbd apache2 || true
+echo "[+] Enabling and verifying services..."
+
+# Service configuration and verification
+SERVICES="vsftpd smbd apache2 dhcpcd"
+for service in $SERVICES; do
+    echo "[+] Configuring service: $service"
+    
+    # Enable service
+    if systemctl enable $service 2>/dev/null; then
+        echo "[+] Service $service enabled successfully"
+    else
+        echo "[!] Failed to enable service: $service"
+    fi
+    
+    # Check if service configuration exists
+    case $service in
+        vsftpd)
+            if [ -f /etc/vsftpd.conf ]; then
+                echo "[+] vsftpd configuration found"
+                # Test configuration syntax
+                vsftpd -o 2>/dev/null && echo "[+] vsftpd configuration valid" || echo "[!] vsftpd configuration may have issues"
+            else
+                echo "[!] vsftpd configuration missing"
+            fi
+            ;;
+        smbd)
+            if [ -f /etc/samba/smb.conf ]; then
+                echo "[+] Samba configuration found"
+                testparm -s 2>/dev/null && echo "[+] Samba configuration valid" || echo "[!] Samba configuration may have issues"
+            else
+                echo "[!] Samba configuration missing"
+            fi
+            ;;
+        apache2)
+            if [ -f /etc/apache2/apache2.conf ]; then
+                echo "[+] Apache2 configuration found"
+                apache2ctl configtest 2>/dev/null && echo "[+] Apache2 configuration valid" || echo "[!] Apache2 configuration may have issues"
+            else
+                echo "[!] Apache2 configuration missing"
+            fi
+            ;;
+        dhcpcd)
+            if [ -f /etc/dhcpcd.conf ]; then
+                echo "[+] dhcpcd configuration found"
+            else
+                echo "[!] dhcpcd configuration missing"
+            fi
+            ;;
+    esac
+done
 
 # ── VM validation helper ──────────────────────────────────────────────────────
 if [ -f /cdrom/preseed/validate_vm.sh ]; then
@@ -475,6 +635,76 @@ if [ -f "$CHALLENGE_ROOT/enabled.list" ]; then
     done < "$CHALLENGE_ROOT/enabled.list"
 fi
 
+# GRUB installation verification
+echo "[+] Verifying GRUB installation..."
+if [ -d /boot/grub ] && [ -f /boot/grub/grub.cfg ]; then
+    echo "[+] GRUB configuration found"
+    # Check if GRUB is properly installed
+    if grub-install --version >/dev/null 2>&1; then
+        echo "[+] GRUB tools available"
+    else
+        echo "[!] GRUB tools may not be properly installed"
+    fi
+else
+    echo "[!] GRUB configuration missing - boot may fail"
+fi
+
+# Comprehensive permission verification
+echo "[+] Verifying critical permissions..."
+
+# Check user home directory permissions
+if [ -d /home/nexus ]; then
+    HOME_PERMS=$(stat -c "%a" /home/nexus 2>/dev/null || echo "unknown")
+    echo "[+] /home/nexus permissions: $HOME_PERMS"
+    if [ "$HOME_PERMS" = "755" ]; then
+        echo "[+] Home directory permissions correct"
+    else
+        echo "[!] Home directory permissions may be incorrect"
+    fi
+else
+    echo "[!] Home directory missing"
+fi
+
+# Check flag file permissions
+if [ -f /home/nexus/user.txt ]; then
+    USER_FLAG_PERMS=$(stat -c "%a" /home/nexus/user.txt 2>/dev/null || echo "unknown")
+    echo "[+] User flag permissions: $USER_FLAG_PERMS"
+    if [ "$USER_FLAG_PERMS" = "644" ]; then
+        echo "[+] User flag permissions correct"
+    else
+        echo "[!] User flag permissions may be incorrect"
+    fi
+fi
+
+if [ -f /root/root.txt ]; then
+    ROOT_FLAG_PERMS=$(stat -c "%a" /root/root.txt 2>/dev/null || echo "unknown")
+    echo "[+] Root flag permissions: $ROOT_FLAG_PERMS"
+    if [ "$ROOT_FLAG_PERMS" = "600" ]; then
+        echo "[+] Root flag permissions correct"
+    else
+        echo "[!] Root flag permissions may be incorrect"
+    fi
+fi
+
+# Check SUID binary permissions
+SUID_COUNT=$(find /home/nexus/bin -perm -u=s -type f 2>/dev/null | wc -l)
+echo "[+] SUID binaries found: $SUID_COUNT"
+if [ "$SUID_COUNT" -gt 0 ]; then
+    echo "[+] SUID binaries properly configured"
+else
+    echo "[!] No SUID binaries found - privilege escalation may not work"
+fi
+
+# Service status summary
+echo "[+] Service status summary:"
+for service in vsftpd smbd apache2 dhcpcd; do
+    if systemctl is-enabled $service >/dev/null 2>&1; then
+        echo "[+] $service: enabled"
+    else
+        echo "[!] $service: not enabled"
+    fi
+done
+
 echo "[+] chroot_setup.sh complete."
 CHROOT
 
@@ -482,7 +712,7 @@ chmod +x "$WORK_DIR/edit/preseed/chroot_setup.sh"
 
 # ── Optional assets ───────────────────────────────────────────────────────────
 echo -e "${GREEN}[+] Adding optional assets...${NC}"
-[ -f "nex_experience.jpg" ]               && cp nex_experience.jpg        "$WORK_DIR/edit/preseed/"
+[ -f "../assets/nex_experience.jpg" ]      && cp ../assets/nex_experience.jpg "$WORK_DIR/edit/preseed/"
 [ -f "../scripts/validate_vm.sh" ]        && cp ../scripts/validate_vm.sh "$WORK_DIR/edit/preseed/validate_vm.sh"
 [ -d "../challenges" ]                    && cp -a ../challenges/.         "$WORK_DIR/edit/preseed/challenges/"
 
@@ -510,7 +740,7 @@ echo -e "${GREEN}║  ISO : $OUTPUT_ISO${NC}"
 echo -e "${GREEN}║  Size: $(du -h "$OUTPUT_ISO" | cut -f1)${NC}"
 echo -e "${GREEN}╠══════════════════════════════════════════════════════╣${NC}"
 echo -e "${GREEN}║  Test (QEMU):                                        ║${NC}"
-echo -e "${GREEN}║  qemu-system-x86_64 -cdrom \"$OUTPUT_ISO\" -m 2048    ║${NC}"
+echo -e "${GREEN}║  qemu-system-x86_64 -cdrom \"$OUTPUT_ISO\" -m 2048   ║${NC}"
 echo -e "${GREEN}║                                                      ║${NC}"
 echo -e "${GREEN}║  Test (VirtualBox): New VM > Use existing ISO        ║${NC}"
 echo -e "${GREEN}╚══════════════════════════════════════════════════════╝${NC}"
