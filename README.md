@@ -6,15 +6,6 @@ A custom Debian-based Capture The Flag (CTF) virtual machine built for cybersecu
 
 ## 🚀 Features
 
-<<<<<<< HEAD
-* Fully automated installation
-* Vulnerable services
-* Privilege escalation paths
-* Hidden flags (user & root)
-* Steganography challenges
-* Wordlist-based attacks
-* Primary **IPv4 shown on login**
-=======
 * **Fully automated installation** with preseed configuration
 * **Multiple vulnerable services** (Apache, FTP, Samba, SSH)
 * **Advanced privilege escalation paths** (SUID binaries, sudo abuse, steganography)
@@ -27,7 +18,6 @@ A custom Debian-based Capture The Flag (CTF) virtual machine built for cybersecu
 * **Enhanced obfuscation** with hidden clues and decoy users
 * **Multi-hypervisor support** (VirtualBox, VMware, QEMU)
 * **Comprehensive error handling** and build verification
->>>>>>> 5997332 (build complete)
 
 ---
 
@@ -39,16 +29,10 @@ build/       -> Build system (build.sh, base ISO cache)
 challenges/  -> Challenge modules and enable list
 config/      -> Build configuration
 docs/        -> Documentation
-<<<<<<< HEAD
-scripts/     -> Helper automation (`validate_vm.sh`)
-work/        -> Temporary build workspace
-output/      -> Generated ISO (should go in here)
-README.md    -> Public project overview
-=======
 scripts/     -> Helper automation (validate_vm.sh)
 work/        -> Build workspace (gitignored)
 output/      -> Generated ISO files (gitignored)
->>>>>>> 5997332 (build complete)
+README.md    -> Public project overview
 ```
 ## ✨ Installer reliability
 
