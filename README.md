@@ -90,19 +90,9 @@ qemu-system-x86_64 -cdrom output/Nex-Experience-CTF.iso -m 2048
 
 ## 📋 Walkthrough
 
-**📄 Complete walkthrough available in [WALKTHROUGH.md](WALKTHROUGH.md)**
+**� Need help?** Contact for walkthrough access or training support.
 
-The comprehensive guide includes:
-- **Phase 1**: Initial reconnaissance and service discovery
-- **Phase 2**: Web SQL injection with WAF bypass techniques  
-- **Phase 3**: Steganography analysis and password extraction
-- **Phase 4**: Local privilege escalation via sudo abuse
-- **Phase 5**: Alternative SUID binary exploitation
-- **Phase 6**: Flag capture and completion
-
-**⚠️ Note**: WALKTHROUGH.md contains complete solutions and spoilers. For educational purposes only.
-
-**📧 Need help?** Contact for walkthrough access or training support.
+**⚠️ Note**: Complete walkthrough available upon request for educational purposes only.
 
 ---
 
