@@ -603,6 +603,226 @@ The Nex-Experience CTF is now:
 - **Boot Methods**: BIOS, EFI, and hybrid support
 - **Network**: DHCP with automatic fallback configuration
 
+---
+
+## 🛠️ Installation & Usage Guide
+
+### **📋 System Requirements**
+#### **Minimum Requirements**
+- **CPU**: x86_64 compatible processor
+- **RAM**: 2GB minimum (4GB recommended)
+- **Storage**: 20GB free disk space
+- **Network**: Internet connection for ISO download
+- **Permissions**: sudo/root access for build process
+
+#### **Recommended Requirements**
+- **CPU**: Multi-core processor for better performance
+- **RAM**: 4GB+ for optimal VM performance
+- **Storage**: 50GB+ free disk space for build and ISO
+- **Network**: Stable internet connection (10Mbps+ recommended)
+
+### **🚀 Build Instructions**
+```bash
+# Clone the repository
+git clone https://github.com/PrimeNexuss/Nex-Experience-CTF.git
+cd Nex-Experience-CTF/build
+
+# Make build script executable
+chmod +x build.sh
+
+# Run the build (requires sudo)
+sudo ./build.sh
+```
+
+#### **📦 Build Process**
+1. **Dependency Installation**: Automatic with alternative packages
+2. **ISO Download**: Multi-source with fallback URLs
+3. **System Configuration**: Preseed automation with error handling
+4. **Challenge Integration**: All 12 privilege escalation methods
+5. **Service Setup**: Automatic configuration and verification
+6. **ISO Generation**: Optimized with comprehensive validation
+
+### **▶️ VM Deployment Options**
+```bash
+# QEMU (recommended for testing)
+qemu-system-x86_64 -cdrom output/Nex-Experience-CTF.iso -m 2048 -net user
+
+# VirtualBox
+VBoxManage createvm --name "Nex-Experience-CTF" --register
+VBoxManage modifyvm "Nex-Experience-CTF" --memory 2048 --cpus 2
+VBoxManage storagectl "Nex-Experience-CTF" --add ide --port 0 --device hdd --type hdd --medium "Nex-Experience-CTF.vdi"
+VBoxManage storageattach "Nex-Experience-CTF" --storagectl ide --port 0 --device 0 --medium "Nex-Experience-CTF.iso"
+
+# VMware
+vmware-player Nex-Experience-CTF.iso
+```
+
+### **🌐 Network Configuration**
+#### **Automatic Setup**
+- **DHCP**: Automatically configured for most hypervisors
+- **Interface Detection**: Works with ens3, ens33, enp0s3, eth0
+- **Fallback**: Static IP configuration available
+
+#### **Manual Configuration** (if needed)
+```bash
+# Check current IP
+ip addr show
+
+# Set static IP (example)
+sudo ip addr add 192.168.1.100/24 dev eth0
+sudo ip route add default via 192.168.1.1 dev eth0
+
+# Configure DNS
+echo "nameserver 8.8.8.8" | sudo tee /etc/resolv.conf
+```
+
+### **🎯 Objectives & Walkthrough**
+#### **Primary Goals**
+1. **Capture User Flag**: `/home/nexus/user.txt`
+2. **Escalate Privileges**: Use any of 12 methods
+3. **Capture Root Flag**: `/root/root.txt`
+
+#### **Recommended Attack Path**
+1. **Reconnaissance**: Enumerate system, users, services
+2. **Easy Wins**: Check SUID binaries, sudo rules, cron jobs
+3. **Medium Difficulty**: Path manipulation, file permissions, services
+4. **Advanced**: Kernel exploits, reverse shells, password attacks
+
+---
+
+## 🔧 Troubleshooting Guide
+
+### **🚨 Common Issues & Solutions**
+
+#### **Build Issues**
+```bash
+# ISO download failed
+- Check internet connection
+- Try manual download from alternative mirror
+- Verify disk space (20GB+ required)
+
+# Package installation failed
+- Update package lists: sudo apt-get update
+- Check for missing dependencies
+- Try alternative package installation
+
+# Build process stuck
+- Check system resources (RAM, disk space)
+- Review build logs for specific errors
+- Try running with verbose output
+
+# Permission errors
+- Ensure running with sudo: sudo ./build.sh
+- Check file permissions on build directory
+- Verify disk space and user permissions
+```
+
+#### **Runtime Issues**
+```bash
+# Services not starting
+- Run validation script: /usr/local/bin/auto_validate.sh
+- Check service status: systemctl status <service>
+- Review system logs: journalctl -u <service>
+
+# Flag files missing
+- Check flag creation logs
+- Run flag recovery: /usr/local/bin/flag_guardian.sh
+- Verify user permissions: ls -la /home/nexus/
+
+# Network connectivity issues
+- Check DHCP status: systemctl status dhcpcd
+- Verify IP assignment: ip addr show
+- Test connectivity: ping 8.8.8.8
+```
+
+### **🔍 Validation Commands**
+```bash
+# System validation
+/usr/local/bin/auto_validate.sh
+
+# Service status check
+systemctl status vsftpd smbd apache2 dhcpcd
+
+# Flag verification
+ls -la /home/nexus/user.txt
+ls -la /root/root.txt
+
+# SUID binary check
+find /home/nexus/bin -perm -u=s -type f
+
+# Network connectivity test
+ping -c 4 8.8.8.8
+```
+
+---
+
+## ❓ Frequently Asked Questions (FAQ)
+
+### **🤔 Build & Installation**
+**Q: Build fails with dependency errors?**
+A: Update package lists and try alternative packages. The build system includes comprehensive fallback mechanisms.
+
+**Q: ISO download is slow or fails?**
+A: The build system uses multiple mirror URLs with automatic fallbacks. Check internet connection and available disk space.
+
+**Q: Build process takes too long?**
+A: This is normal for comprehensive builds. The system includes verification and validation at each step.
+
+### **🎯 CTF Environment**
+**Q: How do I find the flags?**
+A: User flag: `/home/nexus/user.txt`. Root flag: `/root/root.txt`. Use any of the 12 privilege escalation methods.
+
+**Q: What are the default credentials?**
+A: Username: `nexus`, Password: `nexuspass123`. Additional users: `maintenance:maint123`.
+
+**Q: How many privilege escalation methods are there?**
+A: 12 comprehensive methods covering all major attack vectors from basic SUID to advanced kernel exploits.
+
+### **🔧 Technical Issues**
+**Q: VM won't boot from ISO?**
+A: Ensure proper hypervisor settings: enable virtualization, use correct boot method (BIOS/EFI), allocate sufficient RAM.
+
+**Q: Services not accessible?**
+A: Check firewall settings, verify service status, ensure VM network is properly configured.
+
+**Q: Flags are missing or corrupted?**
+A: Run automatic recovery: `/usr/local/bin/auto_validate.sh`. The system includes bulletproof flag recovery mechanisms.
+
+---
+
+## 📞 Support & Contributing
+
+### **📧 Getting Help**
+- **Documentation**: Comprehensive guides and troubleshooting available
+- **Validation Scripts**: Built-in automatic recovery and validation
+- **Error Recovery**: Multiple fallback mechanisms at every level
+
+### **🤝 Contributing Guidelines**
+- **Issues**: Report bugs and request features via GitHub Issues
+- **Improvements**: Submit pull requests for enhancements
+- **Security**: Follow responsible disclosure practices
+- **Documentation**: Help improve guides and examples
+
+### **📧 Contact Information**
+- **Repository**: https://github.com/PrimeNexuss/Nex-Experience-CTF
+- **Issues**: Report via GitHub Issues
+- **Discussions**: Use GitHub Discussions for questions
+
+---
+
+## ⚠️ Important Notes
+
+### **🔐 Security Considerations**
+- **Educational Use Only**: Designed for authorized training environments
+- **Not for Production**: Do not deploy on production systems
+- **Responsible Disclosure**: Follow ethical hacking guidelines
+
+### **📋 Legal Compliance**
+- **Educational Purpose**: For cybersecurity training and education
+- **Authorized Use**: Only in controlled training environments
+- **Compliance**: Follow local laws and regulations
+- **No Malicious Use**: Not intended for malicious activities
+
 #### **📚 Educational Value**
 - **12 Distinct Attack Vectors**: Complete coverage of privilege escalation techniques
 - **Progressive Difficulty**: From basic SUID to advanced kernel exploits
