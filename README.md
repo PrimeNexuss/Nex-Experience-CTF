@@ -4,7 +4,7 @@ A custom Debian-based Capture The Flag (CTF) virtual machine built for cybersecu
 
 ---
 
-## 🚀 Features
+## 🚀 Features.
 
 ### **? Core System Features**
 * **Fully automated installation** with preseed configuration
