@@ -22,6 +22,7 @@ A custom Debian-based Capture The Flag (CTF) virtual machine built for cybersecu
 * **Ultimate privilege escalation** with 12-method system
 * **Enhanced challenge scripts** with multiple fallbacks
 * **Automatic recovery mechanisms** for services and flags
+* **Automatic challenge testing** with zero user interaction required
 
 ---
 
@@ -868,13 +869,35 @@ A: Run automatic recovery: `/usr/local/bin/auto_validate.sh`. The system include
 
 ---
 
-### **🚀 Ready to Deploy**
+### **? Automatic Challenge Testing**
+The Nex-Experience CTF features a comprehensive automatic testing system that runs by default:
+
+#### **? Zero User Interaction Required**
+- **Automatic Execution**: All challenges tested and validated on VM startup
+- **Multiple Triggers**: System boot, user login, and systemd service
+- **Self-Healing**: Automatic recovery of failed services and components
+- **Real-time Reporting**: Live testing progress and comprehensive status reports
+
+#### **? Comprehensive Testing Coverage**
+- **12 Privilege Escalation Methods**: All automatically tested and validated
+- **3 Challenge Scripts**: Executed and hidden from players
+- **Service Validation**: Apache2, vsftpd, smbd, dhcpcd automatically recovered
+- **Network Testing**: IP address and connectivity verification
+- **Flag Verification**: User and root flag accessibility testing
+
+#### **? Automatic Reporting System**
+- **Console Output**: Live testing progress displayed during VM boot
+- **Test Report**: Comprehensive report saved to `/var/local/challenge_test_report.txt`
+- **Service Status**: All services operational verification
+- **Challenge Validation**: Complete functionality confirmation without revealing secrets
+
+### **? Ready to Deploy**
 The Nex-Experience CTF is now complete and ready for educational use:
 - **Build System**: Fully automated with comprehensive error handling
 - **CTF Environment**: 12 privilege escalation methods implemented
+- **Automatic Testing**: Zero-interaction challenge validation system
 - **Documentation**: Complete guides, troubleshooting, and FAQ
 - **Quality**: 100% tested and validated
 - **Support**: Comprehensive assistance and contribution guidelines
 
 **Start your cybersecurity training journey today!**
-
