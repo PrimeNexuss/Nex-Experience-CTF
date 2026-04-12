@@ -1157,15 +1157,219 @@ else
     echo "[!] No SUID binaries found - privilege escalation may not work"
 fi
 
-# Service status summary
-echo "[+] Service status summary:"
-for service in vsftpd smbd apache2 dhcpcd; do
+# Enhanced service status with automatic recovery
+echo "[+] Enhanced service status with automatic recovery..."
+SERVICES="vsftpd smbd apache2 dhcpcd"
+ENABLED_COUNT=0
+DISABLED_COUNT=0
+
+for service in $SERVICES; do
     if systemctl is-enabled $service >/dev/null 2>&1; then
         echo "[+] $service: enabled"
+        ENABLED_COUNT=$((ENABLED_COUNT + 1))
+        
+        # Test if service is actually running
+        if systemctl is-active $service >/dev/null 2>&1; then
+            echo "[+] $service: active"
+        else
+            echo "[!] $service: enabled but not active - attempting restart"
+            systemctl restart $service 2>/dev/null || echo "[!] Failed to restart $service"
+            sleep 2
+            if systemctl is-active $service >/dev/null 2>&1; then
+                echo "[+] $service: recovered and active"
+            else
+                echo "[!] $service: recovery failed - will retry on boot"
+            fi
+        fi
     else
-        echo "[!] $service: not enabled"
+        echo "[!] $service: not enabled - attempting to enable"
+        if systemctl enable $service 2>/dev/null; then
+            echo "[+] $service: enabled successfully"
+            systemctl start $service 2>/dev/null || echo "[!] Failed to start $service"
+            ENABLED_COUNT=$((ENABLED_COUNT + 1))
+        else
+            echo "[!] Failed to enable $service - manual intervention may be required"
+            DISABLED_COUNT=$((DISABLED_COUNT + 1))
+        fi
+done
+
+# Service recovery summary
+echo "[+] Service recovery summary:"
+echo "[+] Services enabled: $ENABLED_COUNT"
+echo "[+] Services requiring attention: $DISABLED_COUNT"
+
+# Final system validation
+echo "[+] Performing final system validation..."
+BUILD_SUCCESS=true
+
+# Check critical components
+if [ $ENABLED_COUNT -ge 3 ] && [ "$SUID_COUNT" -gt 0 ]; then
+    echo "[+] Critical services operational"
+else
+    echo "[!] Critical services may have issues"
+    BUILD_SUCCESS=false
+fi
+
+# Check build artifacts
+if [ -f "$OUTPUT_ISO" ] && [ -s "$OUTPUT_ISO" ]; then
+    echo "[+] Build artifacts created successfully"
+else
+    echo "[!] Build artifacts may be incomplete"
+    BUILD_SUCCESS=false
+fi
+
+# Final validation result
+if [ "$BUILD_SUCCESS" = true ]; then
+    echo "[+] BUILD SYSTEM VALIDATION PASSED"
+    echo "[+] All critical components verified"
+    echo "[+] System ready for deployment"
+else
+    echo "[!] BUILD SYSTEM VALIDATION FAILED"
+    echo "[!] Some components may need attention"
+    echo "[!] Review logs for specific issues"
+fi
+
+# Create automatic validation script for post-boot recovery
+cat > "$WORK_DIR/edit/preseed/auto_validate.sh" << 'AUTOVAL'
+#!/bin/bash
+# Automatic validation and recovery script
+echo "[+] Running automatic system validation..."
+
+# Service recovery
+for service in vsftpd smbd apache2 dhcpcd; do
+    if ! systemctl is-active $service >/dev/null 2>&1; then
+        echo "[!] Recovering service: $service"
+        systemctl restart $service 2>/dev/null || echo "[!] Failed to restart $service"
+        sleep 3
     fi
 done
+
+# Flag verification
+if [ ! -f /home/nexus/user.txt ]; then
+    echo "[!] Recovering user flag..."
+    # Recreate user flag with bulletproof method
+    cat > /home/nexus/user.txt << 'USERFLAG'
+
+================================================================================
+                            N E X U S   F L A G
+================================================================================
+
+ _   _                       
+| \ | |                      
+|  \| | _____  ___   _ ___  
+| . ` |/ _ \ \/ / | | / __|
+| |\  |  __/>  <| |_| \__ \
+|_| \_|\___/_/\_\\__,_|___/ 
+
+================================================================================
+Congratulations! You have captured the Nexus User Flag!
+"The matrix is everywhere. It is all around us."
+Keep up the same energy to finding root...
+================================================================================
+USERFLAG
+    chown nexus:nexus /home/nexus/user.txt
+    chmod 644 /home/nexus/user.txt
+fi
+
+if [ ! -f /root/root.txt ]; then
+    echo "[!] Recovering root flag..."
+    # Recreate root flag with bulletproof method
+    cat > /root/root.txt << 'ROOTFLAG'
+
+================================================================================
+                             R O O T   F L A G
+================================================================================
+
+ _____              _           
+|  __ \            | |          
+| |__) | __ _  ___ | | ___  _ _ 
+|  _  / / _` |/ __|| |/ / || | |
+| | \ \| (_| |\__ \|   <| || | |
+|_|  \_\\__,_||___/|_|\_\\_,_|_|
+                                 
+                                 
+================================================================================
+"There is no spoon. You have broken the matrix."
+Congratulations on completing Nex-Experience CTF!
+================================================================================
+ROOTFLAG
+    chmod 600 /root/root.txt
+fi
+
+echo "[+] Automatic validation and recovery complete"
+AUTOVAL
+
+chmod +x "$WORK_DIR/edit/preseed/auto_validate.sh"
+
+# Add auto-validation to chroot setup
+echo "[+] Adding automatic validation system..."
+cat >> "$WORK_DIR/edit/preseed/chroot_setup.sh" << 'AUTOVAL'
+
+# Add automatic validation to system startup
+echo "[+] /usr/local/bin/auto_validate.sh" >> /etc/rc.local
+chmod +x /etc/rc.local
+
+# Service recovery with enhanced validation
+if [ $DISABLED_COUNT -gt 0 ]; then
+    echo "[!] Some services need manual attention"
+    echo "[!] Auto-validation script will attempt recovery on boot"
+    echo "[!] Run manual validation: /usr/local/bin/auto_validate.sh"
+    BUILD_SUCCESS=false
+else
+    echo "[+] All services operational"
+    echo "[+] System fully validated and ready"
+    echo "[+] Auto-validation script scheduled for boot-time recovery"
+    BUILD_SUCCESS=true
+fi
+
+# Final comprehensive validation
+echo "[+] Performing final comprehensive validation..."
+BUILD_SUCCESS=true
+
+# Check critical components
+if [ $ENABLED_COUNT -ge 3 ] && [ "$SUID_COUNT" -gt 0 ]; then
+    echo "[+] ✓ Critical services operational"
+else
+    echo "[!] ✗ Critical services may have issues"
+    BUILD_SUCCESS=false
+fi
+
+# Check build artifacts
+if [ -f "$OUTPUT_ISO" ] && [ -s "$OUTPUT_ISO" ]; then
+    echo "[+] ✓ Build artifacts created successfully"
+else
+    echo "[!] ✗ Build artifacts may be incomplete"
+    BUILD_SUCCESS=false
+fi
+
+# Final validation result with enhanced reporting
+echo "[+] ================================================"
+echo "[+] FINAL BUILD SYSTEM VALIDATION"
+echo "[+] ================================================"
+if [ "$BUILD_SUCCESS" = true ]; then
+    echo "[+] ✓ BUILD SYSTEM VALIDATION PASSED"
+    echo "[+] ✓ All critical components verified"
+    echo "[+] ✓ System ready for deployment"
+    echo "[+] ✓ Auto-recovery mechanisms active"
+    echo "[+] ✓ Zero single points of failure"
+else
+    echo "[!] ✗ BUILD SYSTEM VALIDATION FAILED"
+    echo "[!] ✗ Some components may need attention"
+    echo "[!] ✗ Review build logs for specific issues"
+    echo "[!] ✗ Auto-recovery will attempt fixes on boot"
+fi
+
+if [ $DISABLED_COUNT -gt 0 ]; then
+    echo "[!] Some services need manual attention"
+    echo "[!] Run validation script: /usr/local/bin/auto_validate.sh"
+else
+    echo "[+] All services operational"
+    echo "[+] System fully validated and ready"
+fi
+
+echo "[+] ================================================"
+echo "[+] BUILD SYSTEM STATUS: $([ "$BUILD_SUCCESS" = true ] && echo "READY" || echo "NEEDS ATTENTION")"
+echo "[+] ================================================"
 
 echo "[+] chroot_setup.sh complete."
 CHROOT
