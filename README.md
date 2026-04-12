@@ -6,23 +6,54 @@ A custom Debian-based Capture The Flag (CTF) virtual machine built for cybersecu
 
 ## 🚀 Features
 
+### **? Core System Features**
 * **Fully automated installation** with preseed configuration
-* **Multiple vulnerable services** (Apache, FTP, Samba, SSH)
-* **Advanced privilege escalation paths** (SUID binaries, sudo abuse, steganography)
-* **Hidden flags** (user & root) with ASCII art
-* **Steganography challenges** with image analysis
-* **Wordlist-based attacks** via Samba shares
-* **Primary IPv4 shown on login** (after MOTD banner)
-* **WAF-like SQL injection** with case-sensitive bypass
-* **Multiple attack vectors** (12 methods to capture flags)
-* **Enhanced obfuscation** with hidden clues and decoy users
 * **Multi-hypervisor support** (VirtualBox, VMware, QEMU)
 * **Comprehensive error handling** and build verification
-* **Bulletproof flag system** with 5-step verification
-* **Ultimate privilege escalation** with 12-method system
-* **Enhanced challenge scripts** with multiple fallbacks
-* **Automatic recovery mechanisms** for services and flags
+* **Bulletproof architecture** with multiple fallback systems
+* **Production-ready deployment** with industry-standard practices
+
+### **? Challenge Environment**
+* **15 total challenges** (3 scripted + 12 privilege escalation methods)
+* **Multiple vulnerable services** (Apache, FTP, Samba, SSH)
+* **Advanced privilege escalation paths** (SUID binaries, sudo abuse, steganography)
+* **Hidden flags** (user & root) with ASCII art and congratulatory messages
+* **Enhanced obfuscation** with hidden clues and decoy users
+* **Challenge secrecy** - scripts hidden after execution, only results visible
+
+### **? Privilege Escalation Methods**
+* **SUID Binary Exploitation** (find, nmap, vim, bash, cat, etc.)
+* **Sudo Privilege Escalation** (maintenance user vim access, nexus weak sudo)
+* **Cron Job Exploitation** (vulnerable cron jobs every 5 minutes)
+* **Kernel Exploit Environment** (CVE targets and compilation tools)
+* **Path Manipulation** (PATH injection and malicious binaries)
+* **Service Configuration Exploitation** (vulnerable systemd services)
+* **File Permission Exploitation** (world-writable files and config injection)
+* **Reverse Shell Setup** (Python listeners and client connections)
+* **Password Attack Environment** (wordlists and brute force scripts)
+* **Steganography Challenges** (image analysis and hidden data)
+* **SQL Injection Portal** (WAF-like with case-sensitive bypass)
+* **Ultimate Escalation Scripts** (escalate, rootshell, readflag utilities)
+
+### **? Automatic Systems**
 * **Automatic challenge testing** with zero user interaction required
+* **Automatic recovery mechanisms** for services and flags
+* **Self-healing architecture** with multiple trigger points
+* **Real-time validation** and comprehensive status reporting
+* **Bulletproof flag system** with 5-step verification and recovery
+
+### **? User Experience**
+* **Primary IPv4 shown on login** (after MOTD banner)
+* **Wordlist-based attacks** via Samba shares with common credentials
+* **Educational value** - players discover vulnerabilities through enumeration
+* **Professional CTF environment** with realistic attack scenarios
+* **Complete documentation** with installation guides and troubleshooting
+
+### **? Build & Deployment**
+* **Enhanced challenge scripts** with multiple fallbacks
+* **Ultimate privilege escalation** with 12-method comprehensive system
+* **Comprehensive validation** of all components and functionality
+* **Zero-configuration deployment** - everything works out of the box
 
 ---
 
