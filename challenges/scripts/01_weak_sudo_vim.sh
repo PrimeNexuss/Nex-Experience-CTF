@@ -20,6 +20,9 @@ if ! id -u maintenance >/dev/null 2>&1; then
         echo "maintenance:maint123" | chpasswd && success_msg "maintenance user created"
     else
         error_exit "Failed to create maintenance user"
+    fi
+else
+    echo "[+] Maintenance user already exists"
 fi
 
 # Create decoy users with error handling

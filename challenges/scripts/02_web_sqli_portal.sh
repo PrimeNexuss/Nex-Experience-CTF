@@ -23,10 +23,11 @@ for dep in $DEPENDENCIES; do
         echo "[+] $dep already installed"
     else
         echo "[+] Installing $dep..."
-        if apt-get install -y $dep; then
+        if apt-get install -y "$dep"; then
             success_msg "$dep installed successfully"
         else
             error_exit "Failed to install $dep"
+        fi
     fi
 done
 
@@ -115,7 +116,13 @@ function log_event($event_type, $username, $details, $severity = 'info') {
     $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? 'unknown';
     
     $stmt = $db->prepare('INSERT INTO audit_log (event_type, username, ip_address, user_agent, details, timestamp, severity) VALUES (?, ?, ?, ?, ?, ?, ?)');
-    $stmt->bindValue(1, $event_type, $username, $ip, $user_agent, $details, date('Y-m-d H:i:s'), $severity);
+    $stmt->bindValue(1, $event_type);
+    $stmt->bindValue(2, $username);
+    $stmt->bindValue(3, $ip);
+    $stmt->bindValue(4, $user_agent);
+    $stmt->bindValue(5, $details);
+    $stmt->bindValue(6, date('Y-m-d H:i:s'));
+    $stmt->bindValue(7, $severity);
     $stmt->execute();
 }
 
@@ -219,8 +226,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Update user statistics
                 $update_stmt = $db->prepare('UPDATE users SET last_login = ?, login_count = login_count + 1 WHERE username = ?');
                 $update_stmt->bindValue(1, date('Y-m-d H:i:s'));
-                $update_stmt->bindValue(2, $row['login_count'] + 1);
-                $update_stmt->bindValue(3, $username);
+                $update_stmt->bindValue(2, $username);
                 $update_stmt->execute();
                 
                 break;
