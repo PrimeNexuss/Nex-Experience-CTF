@@ -25,20 +25,22 @@ if ! sudo apt-get update -qq; then
 fi
 
 # Install core dependencies with verification
-DEPENDENCIES="wget xorriso isolinux squashfs-tools mtools syslinux-utils genisoimage"
+DEPENDENCIES="wget xorriso syslinux squashfs-tools mtools genisoimage"
 for dep in $DEPENDENCIES; do
     if sudo apt-get install -y $dep; then
-        echo -e "${GREEN}[+] ✓ Installed: $dep${NC}"
+        echo -e "${GREEN}[+] $dep installed successfully${NC}"
     else
-        echo -e "${RED}[!] ✗ Failed to install: $dep${NC}"
-        echo -e "${YELLOW}[!] Attempting alternative installation...${NC}"
-        # Try alternative package names
+        echo -e "${RED}[!] Failed to install $dep${NC}"
+        echo -e "${YELLOW}[!] Trying alternative package name...${NC}"
         case $dep in
-            xorriso)
-                sudo apt-get install -y libxorriso3 xorriso || echo "[!] xorriso installation failed"
+            syslinux)
+                sudo apt-get install -y isolinux || echo "[!] Failed to install syslinux alternatives"
+                ;;
+            squashfs-tools)
+                sudo apt-get install -y squashfs || echo "[!] Failed to install squashfs alternatives"
                 ;;
             genisoimage)
-                sudo apt-get install -y genisoimage || sudo apt-get install -y mkisofs || echo "[!] ISO creation tools failed"
+                sudo apt-get install -y mkisofs || echo "[!] ISO creation tools failed"
                 ;;
         esac
     fi
@@ -46,8 +48,8 @@ done
 
 # Use Debian 12 (Bookworm) - stable and well-tested for preseed
 # Debian 13 (Trixie) is still in testing and preseed behaviour can be unpredictable
-ISO_URL="https://cdimage.debian.org/debian-cd/current-live/amd64/iso-cd/debian-12.10.0-amd64-netinst.iso"
-ISO_NAME="debian-12.10.0-amd64-netinst.iso"
+ISO_URL="https://cdimage.debian.org/debian-cd/current-live/amd64/iso-cd/debian-12.7.0-amd64-netinst.iso"
+ISO_NAME="debian-12.7.0-amd64-netinst.iso"
 
 # Fallback: if Debian 12 netinst URL changes, try to archive
 if [ ! -f "$ISO_NAME" ]; then
@@ -55,14 +57,14 @@ if [ ! -f "$ISO_NAME" ]; then
     
     # Try primary URL first
     if wget --show-progress --timeout=30 \
-        "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-cd/debian-12.10.0-amd64-netinst.iso" \
+        "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-cd/debian-12.7.0-amd64-netinst.iso" \
         -O "$ISO_NAME" 2>/dev/null; then
         echo -e "${GREEN}[+] ✓ Primary download successful${NC}"
     else
         echo -e "${YELLOW}[!] Primary download failed, trying archive...${NC}"
         # Try archive URL
         if wget --show-progress --timeout=30 \
-            "https://cdimage.debian.org/cdimage/archive/12.10.0/amd64/iso-cd/debian-12.10.0-amd64-netinst.iso" \
+            "https://cdimage.debian.org/cdimage/archive/12.7.0/amd64/iso-cd/debian-12.7.0-amd64-netinst.iso" \
             -O "$ISO_NAME" 2>/dev/null; then
             echo -e "${GREEN}[+] ✓ Archive download successful${NC}"
         else
@@ -70,7 +72,7 @@ if [ ! -f "$ISO_NAME" ]; then
             echo -e "${YELLOW}[!] Trying alternative mirror...${NC}"
             # Try alternative mirror as last resort
             wget --show-progress --timeout=60 \
-                "http://mirror.debian.org/mirror/cdimage/archive/debian-cd/12.10.0/amd64/iso-cd/debian-12.10.0-amd64-netinst.iso" \
+                "http://mirror.debian.org/mirror/cdimage/archive/debian-cd/12.7.0/amd64/iso-cd/debian-12.7.0-amd64-netinst.iso" \
                 -O "$ISO_NAME" || {
                 echo -e "${RED}[!] ✗ CRITICAL: All download sources failed${NC}"
                 exit 1

@@ -1,3 +1,3 @@
-ISO_URL="https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-amd64-netinst.iso"
-ISO_NAME="debian-netinst.iso"
+ISO_URL="https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-12.7.0-amd64-netinst.iso"
+ISO_NAME="debian-12.7.0-amd64-netinst.iso"
 OUTPUT_NAME="Nex-Experience-CTF.iso"
