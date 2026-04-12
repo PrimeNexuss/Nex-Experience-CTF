@@ -17,31 +17,83 @@ cd "$SCRIPT_DIR"
 WORK_DIR="../work"
 OUTPUT_DIR="../output"
 
-# Install dependencies
+# Install dependencies with error handling
 echo -e "${GREEN}[+] Installing dependencies...${NC}"
-sudo apt-get update -qq
-sudo apt-get install -y wget xorriso isolinux squashfs-tools mtools syslinux-utils
+if ! sudo apt-get update -qq; then
+    echo -e "${RED}[!] Failed to update package lists${NC}"
+    exit 1
+fi
+
+# Install core dependencies with verification
+DEPENDENCIES="wget xorriso isolinux squashfs-tools mtools syslinux-utils genisoimage"
+for dep in $DEPENDENCIES; do
+    if sudo apt-get install -y $dep; then
+        echo -e "${GREEN}[+] ✓ Installed: $dep${NC}"
+    else
+        echo -e "${RED}[!] ✗ Failed to install: $dep${NC}"
+        echo -e "${YELLOW}[!] Attempting alternative installation...${NC}"
+        # Try alternative package names
+        case $dep in
+            xorriso)
+                sudo apt-get install -y libxorriso3 xorriso || echo "[!] xorriso installation failed"
+                ;;
+            genisoimage)
+                sudo apt-get install -y genisoimage || sudo apt-get install -y mkisofs || echo "[!] ISO creation tools failed"
+                ;;
+        esac
+    fi
+done
 
 # Use Debian 12 (Bookworm) - stable and well-tested for preseed
 # Debian 13 (Trixie) is still in testing and preseed behaviour can be unpredictable
 ISO_URL="https://cdimage.debian.org/debian-cd/current-live/amd64/iso-cd/debian-12.10.0-amd64-netinst.iso"
 ISO_NAME="debian-12.10.0-amd64-netinst.iso"
 
-# Fallback: if Debian 12 netinst URL changes, try the archive
+# Fallback: if Debian 12 netinst URL changes, try to archive
 if [ ! -f "$ISO_NAME" ]; then
     echo -e "${GREEN}[+] Downloading Debian 12 (Bookworm) ISO...${NC}"
-    wget --show-progress \
-        "https://cdimage.debian.org/debian-cd/12.10.0/amd64/iso-cd/debian-12.10.0-amd64-netinst.iso" \
-        -O "$ISO_NAME" || \
-    wget --show-progress \
-        "https://cdimage.debian.org/cdimage/archive/12.10.0/amd64/iso-cd/debian-12.10.0-amd64-netinst.iso" \
-        -O "$ISO_NAME"
+    
+    # Try primary URL first
+    if wget --show-progress --timeout=30 \
+        "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-cd/debian-12.10.0-amd64-netinst.iso" \
+        -O "$ISO_NAME" 2>/dev/null; then
+        echo -e "${GREEN}[+] ✓ Primary download successful${NC}"
+    else
+        echo -e "${YELLOW}[!] Primary download failed, trying archive...${NC}"
+        # Try archive URL
+        if wget --show-progress --timeout=30 \
+            "https://cdimage.debian.org/cdimage/archive/12.10.0/amd64/iso-cd/debian-12.10.0-amd64-netinst.iso" \
+            -O "$ISO_NAME" 2>/dev/null; then
+            echo -e "${GREEN}[+] ✓ Archive download successful${NC}"
+        else
+            echo -e "${RED}[!] ✗ All download attempts failed${NC}"
+            echo -e "${YELLOW}[!] Trying alternative mirror...${NC}"
+            # Try alternative mirror as last resort
+            wget --show-progress --timeout=60 \
+                "http://mirror.debian.org/mirror/cdimage/archive/debian-cd/12.10.0/amd64/iso-cd/debian-12.10.0-amd64-netinst.iso" \
+                -O "$ISO_NAME" || {
+                echo -e "${RED}[!] ✗ CRITICAL: All download sources failed${NC}"
+                exit 1
+            }
+        fi
+    fi
 fi
 
 # Verify ISO downloaded correctly
 if [ ! -s "$ISO_NAME" ]; then
     echo -e "${RED}[-] ISO download failed or file is empty${NC}"
+    echo -e "${RED}[!] File size: $(stat -c%s "$ISO_NAME" 2>/dev/null || echo "unknown") bytes${NC}"
     exit 1
+else
+    ISO_SIZE=$(stat -c%s "$ISO_NAME" 2>/dev/null || echo "0")
+    if [ "$ISO_SIZE" -lt 100000000 ]; then
+        echo -e "${RED}[!] ✗ ISO too small: $(($ISO_SIZE / 1048576)) MB - likely corrupted${NC}"
+        echo -e "${YELLOW}[!] Removing corrupted ISO and retrying...${NC}"
+        rm -f "$ISO_NAME"
+        exit 1
+    else
+        echo -e "${GREEN}[+] ✓ ISO verified: $(($ISO_SIZE / 1048576)) MB${NC}"
+    fi
 fi
 
 # Extract MBR template FIRST (critical for BIOS/hybrid bootability)
@@ -202,7 +254,7 @@ d-i partman-md/confirm boolean true
 d-i partman-lvm/confirm boolean true
 d-i partman-lvm/device_remove_lvm boolean true
 
-# User setup
+# User setup with enhanced error handling
 d-i passwd/root-login boolean false
 d-i passwd/user-fullname string Nexus User
 d-i passwd/username string nexus
@@ -210,6 +262,22 @@ d-i passwd/user-password password nexuspass123
 d-i passwd/user-password-again password nexuspass123
 d-i user-setup/allow-password-weak boolean true
 d-i user-setup/encrypt-home boolean false
+
+# Enhanced user creation verification
+d-i preseed/late_command string \
+    echo "[+] Verifying user creation..." && \
+    if id nexus >/dev/null 2>&1; then \
+        echo "[+] ✓ Nexus user created successfully"; \
+    else \
+        echo "[!] ✗ Nexus user creation failed - attempting manual creation"; \
+        useradd -m -s /bin/bash nexus && \
+        echo "nexus:nexuspass123" | chpasswd && \
+        echo "[+] ✓ Manual nexus user creation completed"; \
+    fi && \
+    cp /cdrom/preseed/chroot_setup.sh /target/root/chroot_setup.sh && \
+    chmod +x /target/root/chroot_setup.sh && \
+    in-target /bin/bash /root/chroot_setup.sh && \
+    in-target rm -f /root/chroot_setup.sh
 
 # Software selection - ONLY standard packages + SSH
 # stegseek excluded (not in Debian repos) - installed in chroot_setup.sh
@@ -245,27 +313,106 @@ export DEBIAN_FRONTEND=noninteractive
 
 apt-get update -qq
 
-# Install packages with error handling and fallbacks
-echo "[+] Installing packages with error handling..."
+# Install packages with comprehensive error handling and verification
+echo "[+] Installing packages with comprehensive error handling..."
+
+# Update package lists with retry
+if ! apt-get update -qq; then
+    echo "[!] Package list update failed, retrying..."
+    apt-get update -qq || echo "[!] Package update failed completely"
+fi
 
 # Core packages (should always be available)
+echo "[+] Installing core packages..."
 CORE_PACKAGES="dhcpcd5 vsftpd samba apache2 nmap figlet toilet sudo curl wget"
+CORE_SUCCESS=0
+CORE_FAILED=""
+
 for pkg in $CORE_PACKAGES; do
+    echo "[+] Installing: $pkg"
     if apt-get install -y -q $pkg; then
-        echo "[+] Successfully installed: $pkg"
+        echo "[+] ✓ Successfully installed: $pkg"
+        CORE_SUCCESS=$((CORE_SUCCESS + 1))
     else
-        echo "[!] Failed to install: $pkg"
+        echo "[!] ✗ Failed to install: $pkg - trying alternatives..."
+        CORE_FAILED="$CORE_FAILED $pkg "
+        
+        # Try alternative package names
+        case $pkg in
+            dhcpcd5)
+                apt-get install -y dhcpcd || apt-get install -y isc-dhcp-client
+                ;;
+            nmap)
+                apt-get install -y nmap || apt-get install -y zenmap
+                ;;
+            figlet)
+                apt-get install -y figlet || apt-get install -y toilet
+                ;;
+            toilet)
+                apt-get install -y toilet || apt-get install -y figlet
+                ;;
+            *)
+                echo "[!] No alternative found for $pkg"
+                ;;
+        esac
     fi
 done
 
-# Optional packages with fallback handling
+# Optional packages with enhanced fallback handling
+echo "[+] Installing optional packages..."
 OPTIONAL_PACKAGES="steghide"
+OPTIONAL_SUCCESS=0
+OPTIONAL_FAILED=""
+
 for pkg in $OPTIONAL_PACKAGES; do
+    echo "[+] Installing optional: $pkg"
     if apt-get install -y -q $pkg; then
-        echo "[+] Successfully installed: $pkg"
+        echo "[+] ✓ Successfully installed: $pkg"
+        OPTIONAL_SUCCESS=$((OPTIONAL_SUCCESS + 1))
     else
-        echo "[!] Failed to install: $pkg - will try manual installation if needed"
-        # For steghide, we could add manual download here if needed
+        echo "[!] ✗ Failed to install: $pkg - manual fallback..."
+        OPTIONAL_FAILED="$OPTIONAL_FAILED $pkg "
+        
+        # Manual download and installation for steghide
+        if [ "$pkg" = "steghide" ]; then
+            echo "[+] Attempting manual steghide installation..."
+            cd /tmp
+            wget -q http://steghide.sourceforge.net/download/steghide-0.5.1.tar.gz || true
+            if [ -f "steghide-0.5.1.tar.gz" ]; then
+                tar -xzf steghide-0.5.1.tar.gz
+                cd steghide-0.5.1
+                make && make install 2>/dev/null || echo "[!] Manual steghide compilation failed"
+                cd /tmp
+                rm -rf steghide-0.5.1
+            else
+                echo "[!] Manual steghide download failed"
+            fi
+        fi
+    fi
+done
+
+# Package installation summary and verification
+echo "[+] Package installation summary:"
+echo "[+] ✓ Core packages successful: $CORE_SUCCESS"
+echo "[+] ✓ Optional packages successful: $OPTIONAL_SUCCESS"
+if [ -n "$CORE_FAILED" ]; then
+    echo "[!] ✗ Core packages failed: $CORE_FAILED"
+    echo "[!] Some functionality may be limited"
+fi
+if [ -n "$OPTIONAL_FAILED" ]; then
+    echo "[!] ✗ Optional packages failed: $OPTIONAL_FAILED"
+    echo "[!] Some challenges may not work"
+fi
+
+# Verify critical packages are installed
+echo "[+] Verifying critical package installation..."
+CRITICAL_PKGS="openssh-server vsftpd samba apache2"
+for pkg in $CRITICAL_PKGS; do
+    if dpkg -l | grep -q "^ii  $pkg "; then
+        echo "[+] ✓ $pkg is installed"
+    else
+        echo "[!] ✗ $pkg is NOT installed - attempting fix..."
+        apt-get install -y $pkg || echo "[!] Failed to fix $pkg"
     fi
 done
 
