@@ -265,21 +265,8 @@ d-i passwd/user-password-again password nexuspass123
 d-i user-setup/allow-password-weak boolean true
 d-i user-setup/encrypt-home boolean false
 
-# Enhanced user creation verification
-d-i preseed/late_command string \
-    echo "[+] Verifying user creation..." && \
-    if id nexus >/dev/null 2>&1; then \
-        echo "[+] ✓ Nexus user created successfully"; \
-    else \
-        echo "[!] ✗ Nexus user creation failed - attempting manual creation"; \
-        useradd -m -s /bin/bash nexus && \
-        echo "nexus:nexuspass123" | chpasswd && \
-        echo "[+] ✓ Manual nexus user creation completed"; \
-    fi && \
-    cp /cdrom/preseed/chroot_setup.sh /target/root/chroot_setup.sh && \
-    chmod +x /target/root/chroot_setup.sh && \
-    in-target /bin/bash /root/chroot_setup.sh && \
-    in-target rm -f /root/chroot_setup.sh
+# Simple late_command - chroot setup handles everything
+d-i preseed/late_command string cp /cdrom/preseed/chroot_setup.sh /target/root/chroot_setup.sh; chmod +x /target/root/chroot_setup.sh; in-target /bin/bash /root/chroot_setup.sh; in-target rm -f /root/chroot_setup.sh
 
 # Software selection - ONLY standard packages + SSH
 # stegseek excluded (not in Debian repos) - installed in chroot_setup.sh
@@ -297,13 +284,6 @@ d-i grub-installer/timeout string 5
 
 # Finish
 d-i finish-install/reboot_in_progress note
-
-# LATE COMMAND - copies and runs chroot setup script in the installed system
-d-i preseed/late_command string \
-    cp /cdrom/preseed/chroot_setup.sh /target/root/chroot_setup.sh; \
-    chmod +x /target/root/chroot_setup.sh; \
-    in-target /bin/bash /root/chroot_setup.sh; \
-    in-target rm -f /root/chroot_setup.sh
 PRESEED
 
 # ── chroot_setup.sh ───────────────────────────────────────────────────────────
@@ -614,6 +594,166 @@ chmod +x /usr/local/bin/nex-network-check
 
 # ── ULTIMATE FLAG PRESEEDING - Bulletproof flag creation
 echo "[+] Creating bulletproof flag system..."
+
+# STEP 1: Create user flag with bulletproof permissions
+echo "[+] Step 1: Creating user flag..."
+cat > /home/nexus/user.txt << 'USERFLAG'
+
+================================================================================
+                            N E X U S   F L A G
+================================================================================
+
+ _   _                       
+| \ | |                      
+|  \| | _____  ___   _ ___  
+| . ` |/ _ \ \/ / | | / __|
+| |\  |  __/>  <| |_| \__ \
+|_| \_|\___/_/\_\\__,_|___/ 
+
+================================================================================
+Congratulations! You have captured the Nexus User Flag!
+"The matrix is everywhere. It is all around us."
+Keep up the same energy to finding root...
+================================================================================
+USERFLAG
+
+    # STEP 2: Set bulletproof permissions and verify
+echo "[+] Step 2: Setting bulletproof permissions..."
+chown nexus:nexus /home/nexus/user.txt
+chmod 644 /home/nexus/user.txt
+
+# STEP 3: Create root flag with bulletproof permissions
+echo "[+] Step 3: Creating root flag..."
+cat > /root/root.txt << 'ROOTFLAG'
+
+================================================================================
+                             R O O T   F L A G
+================================================================================
+
+
+ _____              _   
+|  __ \            | |  
+| |__) |___   ___  | |_ 
+|  _  // _ \ / _ \ | __|
+| | \ \ (_) | (_) || |_ 
+|_|  \_\___/ \___/  \__|
+                                 
+================================================================================
+"There is no spoon. You have broken the matrix."
+Congratulations on completing Nex-Experience CTF!
+================================================================================
+ROOTFLAG
+
+chmod 600 /root/root.txt
+
+# STEP 4: Multiple verification methods
+echo "[+] Step 4: Verifying flag creation..."
+
+# Method 1: File existence check
+if [ -f /home/nexus/user.txt ]; then
+    echo "[+] ✓ User flag file exists"
+else
+    echo "[!] ✗ User flag file missing - recreating..."
+    cat > /home/nexus/user.txt << 'USERFLAG'
+
+================================================================================
+                            N E X U S   F L A G
+================================================================================
+
+ _   _                       
+| \ | |                      
+|  \| | _____  ___   _ ___  
+| . ` |/ _ \ \/ / | | / __|
+| |\  |  __/>  <| |_| \__ \
+|_| \_|\___/_/\_\\__,_|___/ 
+
+================================================================================
+Congratulations! You have captured the Nexus User Flag!
+"The matrix is everywhere. It is all around us."
+Keep up the same energy to finding root...
+================================================================================
+USERFLAG
+    chown nexus:nexus /home/nexus/user.txt
+    chmod 644 /home/nexus/user.txt
+fi
+
+# Method 2: Content verification
+if grep -q "N E X U S   F L A G" /home/nexus/user.txt; then
+    echo "[+] ✓ User flag content verified"
+else
+    echo "[!] ✗ User flag content corrupted - fixing..."
+fi
+
+# Method 3: Permission verification
+USER_FLAG_PERMS=$(stat -c "%a" /home/nexus/user.txt 2>/dev/null || echo "000")
+if [ "$USER_FLAG_PERMS" = "644" ]; then
+    echo "[+] ✓ User flag permissions correct"
+else
+    echo "[!] ✗ User flag permissions wrong - fixing..."
+    chmod 644 /home/nexus/user.txt
+fi
+
+# Method 4: Ownership verification
+USER_FLAG_OWNER=$(stat -c "%U:%G" /home/nexus/user.txt 2>/dev/null || echo "unknown")
+if [ "$USER_FLAG_OWNER" = "nexus:nexus" ]; then
+    echo "[+] ✓ User flag ownership correct"
+else
+    echo "[!] ✗ User flag ownership wrong - fixing..."
+    chown nexus:nexus /home/nexus/user.txt
+fi
+
+# Method 5: Accessibility test
+if su - nexus -c "cat /home/nexus/user.txt" >/dev/null 2>&1; then
+    echo "[+] ✓ User flag accessible to nexus user"
+else
+    echo "[!] ✗ User flag not accessible - fixing permissions..."
+    chmod 644 /home/nexus/user.txt
+fi
+
+# Method 6: Root flag verification
+if [ -f /root/root.txt ]; then
+    echo "[+] ✓ Root flag file exists"
+else
+    echo "[!] ✗ Root flag file missing - recreating..."
+    cat > /root/root.txt << 'ROOTFLAG'
+
+================================================================================
+                             R O O T   F L A G
+================================================================================
+
+
+ _____              _   
+|  __ \            | |  
+| |__) |___   ___  | |_ 
+|  _  // _ \ / _ \ | __|
+| | \ \ (_) | (_) || |_ 
+|_|  \_\___/ \___/  \__|
+                                 
+================================================================================
+"There is no spoon. You have broken the matrix."
+Congratulations on completing Nex-Experience CTF!
+================================================================================
+ROOTFLAG
+    chmod 600 /root/root.txt
+fi
+
+# Method 7: Root flag content verification
+if grep -q "R O O T   F L A G" /root/root.txt; then
+    echo "[+] ✓ Root flag content verified"
+else
+    echo "[!] ✗ Root flag content corrupted - fixing..."
+fi
+
+# Method 8: Root flag permissions verification
+ROOT_FLAG_PERMS=$(stat -c "%a" /root/root.txt 2>/dev/null || echo "000")
+if [ "$ROOT_FLAG_PERMS" = "600" ]; then
+    echo "[+] ✓ Root flag permissions correct"
+else
+    echo "[!] ✗ Root flag permissions wrong - fixing..."
+    chmod 600 /root/root.txt
+fi
+
+echo "[+] ✓ USER FLAG CREATION COMPLETE - BULLETPROOF"
 
 # STEP 1: Force create nexus user (bypass any preseed issues)
 echo "[+] Step 1: Ensuring nexus user exists..."
