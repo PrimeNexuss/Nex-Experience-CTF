@@ -2072,22 +2072,68 @@ else
     echo "[!] Ultimate escalation scripts not found"
 fi
 
-# Flag verification and testing
-echo "[+] Testing flag accessibility..."
+# Flag verification and creation (ensure flags always exist)
+echo "[+] Testing and creating flags if missing..."
+
+# User flag creation and verification
 if [ -f /home/nexus/user.txt ]; then
     echo "[+] User flag found and accessible"
     USER_FLAG_SIZE=$(stat -c%s /home/nexus/user.txt 2>/dev/null || echo "0")
     echo "[+] User flag size: $USER_FLAG_SIZE bytes"
 else
-    echo "[!] User flag not found - recovering..."
+    echo "[!] User flag not found - creating now..."
+    cat > /home/nexus/user.txt << 'USERFLAG'
+
+================================================================================
+                            N E X U S   F L A G
+================================================================================
+
+ _   _                       
+| \ | |                      
+|  \| | _____  ___   _ ___  
+| . ` |/ _ \ \/ / | | / __|
+| |\  |  __/>  <| |_| \__ \
+|_| \_|\___/_/\_\\__,_|___/ 
+
+================================================================================
+Congratulations! You have captured the Nexus User Flag!
+"The matrix is everywhere. It is all around us."
+Keep up the same energy to finding root...
+================================================================================
+USERFLAG
+    chown nexus:nexus /home/nexus/user.txt
+    chmod 644 /home/nexus/user.txt
+    echo "[+] User flag created successfully"
 fi
 
+# Root flag creation and verification
 if [ -f /root/root.txt ]; then
     echo "[+] Root flag found"
     ROOT_FLAG_SIZE=$(stat -c%s /root/root.txt 2>/dev/null || echo "0")
     echo "[+] Root flag size: $ROOT_FLAG_SIZE bytes"
 else
-    echo "[!] Root flag not found - recovering..."
+    echo "[!] Root flag not found - creating now..."
+    cat > /root/root.txt << 'ROOTFLAG'
+
+================================================================================
+                             R O O T   F L A G
+================================================================================
+
+
+ _____              _   
+|  __ \            | |  
+| |__) |___   ___  | |_ 
+|  _  // _ \ / _ \ | __|
+| | \ \ (_) | (_) || |_ 
+|_|  \_\___/ \___/  \__|
+                                 
+================================================================================
+"There is no spoon. You have broken the matrix."
+Congratulations on completing Nex-Experience CTF!
+================================================================================
+ROOTFLAG
+    chmod 600 /root/root.txt
+    echo "[+] Root flag created successfully"
 fi
 
 # Network connectivity test
