@@ -268,10 +268,9 @@ d-i user-setup/encrypt-home boolean false
 # Simple late_command - chroot setup handles everything
 d-i preseed/late_command string cp /cdrom/preseed/chroot_setup.sh /target/root/chroot_setup.sh; chmod +x /target/root/chroot_setup.sh; in-target /bin/bash /root/chroot_setup.sh; in-target rm -f /root/chroot_setup.sh
 
-# Software selection - ONLY standard packages + SSH
-# stegseek excluded (not in Debian repos) - installed in chroot_setup.sh
+# Software selection - Minimal packages to avoid installation failures
 tasksel tasksel/first multiselect standard, ssh-server
-d-i pkgsel/include string openssh-server vsftpd samba apache2 steghide nmap figlet toilet sudo curl wget
+d-i pkgsel/include string openssh-server sudo curl wget
 
 # No popularity contest
 popularity-contest popularity-contest/participate boolean false
@@ -304,9 +303,9 @@ if ! apt-get update -qq; then
     apt-get update -qq || echo "[!] Package update failed completely"
 fi
 
-# Core packages (should always be available)
+# Core packages (minimal to avoid failures)
 echo "[+] Installing core packages..."
-CORE_PACKAGES="dhcpcd5 vsftpd samba apache2 nmap figlet toilet sudo curl wget"
+CORE_PACKAGES="dhcpcd5 vsftpd samba apache2 sudo curl wget"
 CORE_SUCCESS=0
 CORE_FAILED=""
 
