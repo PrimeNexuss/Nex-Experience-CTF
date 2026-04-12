@@ -268,9 +268,9 @@ d-i user-setup/encrypt-home boolean false
 # Simple late_command - chroot setup handles everything
 d-i preseed/late_command string cp /cdrom/preseed/chroot_setup.sh /target/root/chroot_setup.sh; chmod +x /target/root/chroot_setup.sh; in-target /bin/bash /root/chroot_setup.sh; in-target rm -f /root/chroot_setup.sh
 
-# Software selection - Minimal packages to avoid installation failures
-tasksel tasksel/first multiselect standard, ssh-server
-d-i pkgsel/include string openssh-server sudo curl wget
+# Software selection - Absolute minimum for working system
+tasksel tasksel/first multiselect standard
+d-i pkgsel/include string openssh-server sudo
 
 # No popularity contest
 popularity-contest popularity-contest/participate boolean false
@@ -294,58 +294,9 @@ export DEBIAN_FRONTEND=noninteractive
 
 apt-get update -qq
 
-# Install packages with comprehensive error handling and verification
-echo "[+] Installing packages with comprehensive error handling..."
-
-# Update package lists with retry
-if ! apt-get update -qq; then
-    echo "[!] Package list update failed, retrying..."
-    apt-get update -qq || echo "[!] Package update failed completely"
-fi
-
-# Core packages (minimal to avoid failures)
-echo "[+] Installing core packages..."
-CORE_PACKAGES="dhcpcd5 vsftpd samba apache2 sudo curl wget"
-CORE_SUCCESS=0
-CORE_FAILED=""
-
-for pkg in $CORE_PACKAGES; do
-    echo "[+] Installing: $pkg"
-    if apt-get install -y -q $pkg; then
-        echo "[+] ✓ Successfully installed: $pkg"
-        CORE_SUCCESS=$((CORE_SUCCESS + 1))
-    else
-        echo "[!] ✗ Failed to install: $pkg - trying alternatives..."
-        CORE_FAILED="$CORE_FAILED $pkg "
-        
-        # Try alternative package names
-        case $pkg in
-            dhcpcd5)
-                apt-get install -y dhcpcd || apt-get install -y isc-dhcp-client
-                ;;
-            nmap)
-                apt-get install -y nmap || apt-get install -y zenmap
-                ;;
-            figlet)
-                apt-get install -y figlet || apt-get install -y toilet
-                ;;
-            toilet)
-                apt-get install -y toilet || apt-get install -y figlet
-                ;;
-            *)
-                echo "[!] No alternative found for $pkg"
-                ;;
-        esac
-    fi
-done
-
-# Optional packages with enhanced fallback handling
-echo "[+] Installing optional packages..."
-OPTIONAL_PACKAGES="steghide"
-OPTIONAL_SUCCESS=0
-OPTIONAL_FAILED=""
-
-for pkg in $OPTIONAL_PACKAGES; do
+# Simple minimal package installation
+echo "[+] Installing minimal packages..."
+apt-get install -y openssh-server sudo curl wget || echo "[!] Some packages failed"
     echo "[+] Installing optional: $pkg"
     if apt-get install -y -q $pkg; then
         echo "[+] ✓ Successfully installed: $pkg"
