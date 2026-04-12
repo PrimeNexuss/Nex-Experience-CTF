@@ -762,12 +762,13 @@ else
                              R O O T   F L A G
 ================================================================================
 
- _____              _           
-|  __ \            | |          
-| |__) | __ _  ___ | | ___  _ _ 
-|  _  / / _` |/ __|| |/ / || | |
-| | \ \| (_| |\__ \|   <| || | |
-|_|  \_\\__,_||___/|_|\_\\_,_|_|
+
+ _____              _   
+|  __ \            | |  
+| |__) |___   ___  | |_ 
+|  _  // _ \ / _ \ | __|
+| | \ \ (_) | (_) || |_ 
+|_|  \_\___/ \___/  \__|
                                  
                                  
 ================================================================================
@@ -1782,7 +1783,7 @@ if [ -f /cdrom/preseed/validate_vm.sh ]; then
     chmod +x /usr/local/bin/.nx-healthcheck
 fi
 
-# ── Modular challenge scripts ─────────────────────────────────────────────────
+# ── Modular challenge scripts ─────────────────────────────────────────────────# Secret challenge scripts execution (hidden from players)
 CHALLENGE_ROOT="/cdrom/preseed/challenges"
 if [ -f "$CHALLENGE_ROOT/enabled.list" ]; then
     while IFS= read -r challenge || [ -n "$challenge" ]; do
@@ -1790,12 +1791,18 @@ if [ -f "$CHALLENGE_ROOT/enabled.list" ]; then
         case "$challenge" in \#*) continue ;; esac
         challenge_script="$CHALLENGE_ROOT/scripts/$challenge"
         if [ -f "$challenge_script" ]; then
-            echo "[+] Running challenge: $challenge"
+            echo "[+] Setting up challenge environment..."
             /bin/bash "$challenge_script"
+            # Remove script traces immediately after execution
+            rm -f "$challenge_script"
         else
             echo "[!] Challenge script not found: $challenge_script"
         fi
     done < "$CHALLENGE_ROOT/enabled.list"
+    # Remove all challenge traces after execution
+    rm -rf "$CHALLENGE_ROOT"
+    # Remove any log entries that might reveal setup details
+    rm -f /var/log/installer/challenge_setup.log 2>/dev/null || true
 fi
 
 # GRUB installation verification
@@ -1981,13 +1988,13 @@ if [ ! -f /root/root.txt ]; then
                              R O O T   F L A G
 ================================================================================
 
- _____              _           
-|  __ \            | |          
-| |__) | __ _  ___ | | ___  _ _ 
-|  _  / / _` |/ __|| |/ / || | |
-| | \ \| (_| |\__ \|   <| || | |
-|_|  \_\\__,_||___/|_|\_\\_,_|_|
-                                 
+
+ _____              _   
+|  __ \            | |  
+| |__) |___   ___  | |_ 
+|  _  // _ \ / _ \ | __|
+| | \ \ (_) | (_) || |_ 
+|_|  \_\___/ \___/  \__|
                                  
 ================================================================================
 "There is no spoon. You have broken the matrix."
@@ -2072,16 +2079,27 @@ echo "[+] ================================================"
 echo "[+] BUILD SYSTEM STATUS: $([ "$BUILD_SUCCESS" = true ] && echo "READY" || echo "NEEDS ATTENTION")"
 echo "[+] ================================================"
 
+# Final cleanup - remove all challenge traces to maintain secrecy
+echo "[+] Cleaning up challenge traces for complete secrecy..."
+rm -rf /cdrom/preseed/challenges 2>/dev/null || true
+rm -f /var/log/challenge_setup.log 2>/dev/null || true
+rm -f /tmp/challenge_* 2>/dev/null || true
+# Clear any bash history that might reveal setup commands
+> /root/.bash_history 2>/dev/null || true
+> /home/nexus/.bash_history 2>/dev/null || true
+
 echo "[+] chroot_setup.sh complete."
 CHROOT
 
 chmod +x "$WORK_DIR/edit/preseed/chroot_setup.sh"
 
 # ── Optional assets ───────────────────────────────────────────────────────────
+# Optional assets (challenge scripts excluded for secrecy)
 echo -e "${GREEN}[+] Adding optional assets...${NC}"
 [ -f "../assets/nex_experience.jpg" ]      && cp ../assets/nex_experience.jpg "$WORK_DIR/edit/preseed/"
 [ -f "../scripts/validate_vm.sh" ]        && cp ../scripts/validate_vm.sh "$WORK_DIR/edit/preseed/validate_vm.sh"
-[ -d "../challenges" ]                    && cp -a ../challenges/.         "$WORK_DIR/edit/preseed/challenges/"
+# Challenge scripts are executed during build and then removed to maintain secrecy
+# They are NOT copied to the final ISO to prevent players from discovering the setup
 
 # ── Repack ISO ────────────────────────────────────────────────────────────────
 echo -e "${GREEN}[+] Repacking ISO...${NC}"
@@ -2114,12 +2132,18 @@ ISO_PATH=$(realpath "$OUTPUT_ISO")
 # Nex-Experience ASCII banner
 echo -e "${CYAN}"
 cat << 'BANNER'
-     _   _                           _   _               _____              _                                                                                          
-    / \ | |_ ___ _ __   ___  ___ _ __| |_(_) ___  _ __   |  __ \  ___  _ __| | ___ _ __                                                                                
-   / _ \| __/ __| '_ \ / __|/ _ \ '__| __| |/ _ \| '_ \  | |  \/ |/ _ \| '__| |/ _ \ '__|                                                                              
-  / ___ \ || (__| |_) | (__|  __/ |  | |_| | (_) | | | | | | __| | (_) | |  | |  __/ |                                                                                 
- /_/   \_\___\___| .__/ \___|\___|_|   \__|_|\___/|_| |_| |_|_|  |_|\___/|_|  |_|\___|_|                                                                               
-                 |_|                                                                          
+ ================================================================================
+ _   _               ______                        _                          
+| \ | |             |  ____|                      (_)                         
+|  \| | _____  __   | |__  __  __ _ __   ___ _ __  _  ___ _ __   ___ ___     
+| . ` |/ _ \ \/ /   |  __| \ \/ /| '_ \ / _ \ '__|| |/ _ \ '_ \ / __/ _ \   
+| |\  |  __/>  <    | |____ >  < | |_) |  __/ |   | |  __/ | | | (_|  __/   
+|_| \_|\___/_/\_\   |______/_/\_\| .__/ \___|_|   |_|\___|_| |_|\___\___|   
+                                 | |                                         
+                                 |_|                                         
+================================================================================
+       Welcome to Nex-Experience CTF - The Matrix Awaits Your Skills!
+================================================================================
 BANNER
 echo -e "${NC}"
 
