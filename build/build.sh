@@ -72,7 +72,7 @@ if [ ! -f "$ISO_NAME" ]; then
             echo -e "${YELLOW}[!] Trying alternative mirror...${NC}"
             # Try alternative mirror as last resort
             wget --show-progress --timeout=60 \
-                "http://mirror.debian.org/mirror/cdimage/archive/debian-cd/12.7.0/amd64/iso-cd/debian-12.7.0-amd64-netinst.iso" \
+                "https://cdimage.debian.org/cdimage/archive/12.7.0/amd64/iso-cd/debian-12.7.0-amd64-netinst.iso" \
                 -O "$ISO_NAME" || {
                 echo -e "${RED}[!] ✗ CRITICAL: All download sources failed${NC}"
                 exit 1
@@ -84,17 +84,17 @@ fi
 # Verify ISO downloaded correctly
 if [ ! -s "$ISO_NAME" ]; then
     echo -e "${RED}[-] ISO download failed or file is empty${NC}"
-    echo -e "${RED}[!] File size: $(stat -c%s "$ISO_NAME" 2>/dev/null || echo "unknown") bytes${NC}"
+    echo -e "${RED}[!] File size: $(stat -c%s "$ISO_NAME") bytes${NC}"
     exit 1
 else
-    ISO_SIZE=$(stat -c%s "$ISO_NAME" 2>/dev/null || echo "0")
+    ISO_SIZE=$(stat -c%s "$ISO_NAME")
     if [ "$ISO_SIZE" -lt 100000000 ]; then
-        echo -e "${RED}[!] ✗ ISO too small: $(($ISO_SIZE / 1048576)) MB - likely corrupted${NC}"
+        echo -e "${RED}[!] ISO too small: $(($ISO_SIZE / 1048576)) MB - likely corrupted${NC}"
         echo -e "${YELLOW}[!] Removing corrupted ISO and retrying...${NC}"
         rm -f "$ISO_NAME"
         exit 1
     else
-        echo -e "${GREEN}[+] ✓ ISO verified: $(($ISO_SIZE / 1048576)) MB${NC}"
+        echo -e "${GREEN}[+] ISO verified: $(($ISO_SIZE / 1048576)) MB${NC}"
     fi
 fi
 
