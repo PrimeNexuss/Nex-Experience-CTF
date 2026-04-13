@@ -191,7 +191,7 @@ d-i preseed/late_command string \
     echo "=== NEX-EXPERIENCE CTF SETUP STARTING ===" && \
     cp /cdrom/preseed/chroot_setup.sh /target/root/chroot_setup.sh && \
     chmod +x /target/root/chroot_setup.sh && \
-    chroot /target /bin/bash /root/chroot_setup.sh 2>/target/var/log/ctf-setup.log && \
+    in-target /bin/bash /root/chroot_setup.sh 2>/target/var/log/ctf-setup.log && \
     echo "=== CTF SETUP COMPLETED SUCCESSFULLY ===" || \
     (echo "=== CTF SETUP FAILED - CHECK LOGS ===" && exit 1) && \
     rm -f /target/root/chroot_setup.sh
