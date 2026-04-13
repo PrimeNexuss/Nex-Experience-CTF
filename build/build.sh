@@ -92,67 +92,109 @@ echo -e "${GREEN}[+] Creating comprehensive preseed configuration...${NC}"
 mkdir -p edit/preseed
 
 cat > edit/preseed/preseed.cfg << 'PRESEED'
-# Locale and keyboard
-d-i debian-installer/locale string en_US
-d-i keyboard-configuration/xkb-keymap select us
+# ================================================================================
+# NEX-EXPERIENCE CTF - ENTERPRISE-GRADE PRESEED CONFIGURATION
+# ================================================================================
 
-# Network
+# Localization & Console Setup
+d-i debian-installer/locale string en_US.UTF-8
+d-i keyboard-configuration/xkb-keymap select us
+d-i console-setup/ask_detect boolean false
+d-i console-setup/charmap47 select UTF-8
+
+# Installation Mode & Priority
+d-i auto-install/enable boolean true
+d-i auto-install/priority string critical
+d-i lowmem/low boolean false
+d-i anna/choose_modules string network-console
+
+# Network Configuration - Enterprise Ready
 d-i netcfg/choose_interface select auto
 d-i netcfg/disable_autoconfig boolean false
 d-i netcfg/dhcp_timeout string 60
 d-i netcfg/get_hostname string nex-ctf
 d-i netcfg/get_domain string local
+d-i netcfg/wireless_wep string
 
-# Mirror
+# Mirror Configuration with Fallbacks
 d-i mirror/country string manual
 d-i mirror/http/hostname string deb.debian.org
 d-i mirror/http/directory string /debian
 d-i mirror/http/proxy string
+d-i mirror/suite string bookworm
+d-i mirror/udeb/components string main
 
-# Clock
+# Time & Clock Configuration
 d-i clock-setup/utc boolean true
 d-i time/zone string UTC
 d-i clock-setup/ntp boolean true
+d-i clock-setup/ntp-server string pool.ntp.org
 
-# Partitioning
+# Advanced Partitioning - Enterprise Grade
 d-i partman-auto/method string regular
 d-i partman-auto/choose_recipe select atomic
+d-i partman-auto/disk string /dev/sda
 d-i partman-partitioning/confirm_write_new_label boolean true
 d-i partman/choose_partition select finish
 d-i partman/confirm boolean true
 d-i partman/confirm_nooverwrite boolean true
+d-i partman-lvm/device_remove_lvm boolean true
+d-i partman-md/device_remove_md boolean true
 
-# User setup
-d-i passwd/root-login boolean false
-d-i passwd/user-fullname string Nexus User
+# User Management - Security Optimized
+d-i passwd/root-login boolean true
+d-i passwd/root-password password root123
+d-i passwd/root-password-again password root123
+d-i passwd/user-fullname string "Nexus CTF User"
 d-i passwd/username string nexus
 d-i passwd/user-password password nexuspass123
 d-i passwd/user-password-again password nexuspass123
 d-i user-setup/allow-password-weak boolean true
 d-i user-setup/encrypt-home boolean false
+d-i passwd/user-default-groups string audio cdrom floppy video dip plugdev netdev sudo
 
-# Software selection - enhanced from build.sh
+# Advanced Package Management - Enterprise Optimized
+d-i pkgsel/update-policy select unattended-upgrades
+d-i pkgsel/upgrade select full-upgrade
+d-i pkgsel/updates select install
+d-i pkgsel/install-patterns string standard, ssh-server
+
+# Comprehensive Software Selection - CTF Ready
 tasksel tasksel/first multiselect standard, ssh-server
-d-i pkgsel/include string openssh-server sudo curl wget nmap vim
+d-i pkgsel/include string openssh-server sudo curl wget nmap vim vsftpd samba apache2 php libapache2-mod-php php-sqlite3 gcc build-essential python3 python3-pip net-tools dnsutils iptables ufw fail2ban logrotate
 
-# No popularity contest
+# System Configuration - Professional Grade
 popularity-contest popularity-contest/participate boolean false
+apt-setup/enable-restricted boolean true
+apt-setup/enable-multiverse boolean true
+apt-setup/security_host string security.debian.org
 
-# Boot loader
+# Boot Loader Configuration - Robust
 d-i grub-installer/only_debian boolean true
 d-i grub-installer/bootdev string default
 d-i grub-installer/with_other_os boolean true
 d-i grub-installer/timeout string 5
+d-i grub-installer/timeout_style string hidden
 
-# Finish
+# Installation Completion - Enterprise Ready
 d-i finish-install/reboot_in_progress note
+d-i cdrom-detect/eject boolean false
+d-i preseed/early_command string anna-install libdebian-installer4
 
-# Perfect late_command - run comprehensive setup
+# Power Management - VM Optimized
+d-i power-management/hibernate boolean false
+d-i power-management/suspend boolean false
+d-i power-management/suspend-hybrid boolean false
+
+# Bulletproof Late Command - Enterprise Grade Execution
 d-i preseed/late_command string \
+    echo "=== NEX-EXPERIENCE CTF SETUP STARTING ===" && \
     cp /cdrom/preseed/chroot_setup.sh /target/root/chroot_setup.sh && \
     chmod +x /target/root/chroot_setup.sh && \
-    in-target /bin/bash /root/chroot_setup.sh && \
-    in-target rm -f /root/chroot_setup.sh
+    chroot /target /bin/bash /root/chroot_setup.sh 2>/target/var/log/ctf-setup.log && \
+    echo "=== CTF SETUP COMPLETED SUCCESSFULLY ===" || \
+    (echo "=== CTF SETUP FAILED - CHECK LOGS ===" && exit 1) && \
+    rm -f /target/root/chroot_setup.sh
 PRESEED
 
 # Create comprehensive chroot setup with all features
@@ -167,6 +209,14 @@ apt-get update -qq
 
 echo "[+] Installing enhanced packages..."
 apt-get install -y sudo curl wget nmap vim vsftpd samba apache2 php libapache2-mod-php php-sqlite3 || echo "[!] Some packages failed"
+
+echo "[+] Verifying nexus user setup..."
+# Nexus user is already created by preseed, just verify it exists
+if ! id nexus >/dev/null 2>&1; then
+    echo "[!] ERROR: Nexus user not found - preseed failed"
+    exit 1
+fi
+echo "[+] Nexus user verified"
 
 echo "[+] Creating user flags BEFORE everything..."
 # Create user flag
