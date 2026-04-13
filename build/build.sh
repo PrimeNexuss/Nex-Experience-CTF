@@ -612,16 +612,92 @@ CHROOT
 
 chmod +x edit/preseed/chroot_setup.sh
 
-# Configure isolinux to use preseed
-echo -e "${GREEN}[+] Configuring boot to use preseed...${NC}"
+# Configure isolinux with comprehensive boot options
+echo -e "${GREEN}[+] Configuring comprehensive boot menu...${NC}"
 cat > edit/isolinux/isolinux.cfg << 'ISOLINUX'
-DEFAULT install
-LABEL install
-    menu label ^Install Nex-Experience CTF
-    kernel /install.amd/vmlinuz
-    append vga=788 initrd=/install.amd/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg ---
-TIMEOUT 5
+# Nex-Experience CTF - Enterprise Boot Configuration
+UI vesamenu.c32
 PROMPT 0
+MENU TITLE Nex-Experience CTF Framework v1.0
+MENU BACKGROUND splash.png
+MENU TIMEOUT 30
+MENU ROWS 10
+MENU TABMSGROW 15
+MENU HELPMSGROW 16
+MENU HELPMSGENDROW 29
+MENU COLOR border 30;44 #40ffffff #a0000000 std
+MENU COLOR sel 7;37;40 #e0000000 #20ff8000 std
+MENU COLOR title 1;36;44 #e0400000 #20ffff80 std
+MENU COLOR unsel 37;44 #e0ffffff #20ffffff std
+MENU COLOR help 37;40 #e0ffffff #a0000000 std
+MENU COLOR timeout_msg 37;40 #e0800000 #00000000 std
+MENU COLOR timeout 1;37;40 #e0c00000 #00000000 std
+MENU COLOR tabmsg 31;40 #80ffffff #00000000 std
+
+# Default Installation - Automated CTF Setup
+DEFAULT ctf_auto
+LABEL ctf_auto
+    menu label ^1. Automated CTF Installation (Recommended)
+    menu label Automated CTF Installation with all challenges and escalation methods
+    kernel /install.amd/vmlinuz
+    append vga=788 initrd=/install.amd/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg preseed/file=/cdrom/preseed/preseed.cfg preseed/file/checksum=false -- quiet
+
+# Manual Installation
+LABEL manual
+    menu label ^2. Manual Installation
+    menu label Standard Debian installation without CTF automation
+    kernel /install.amd/vmlinuz
+    append vga=788 initrd=/install.amd/initrd.gz -- 
+
+# Rescue Mode
+LABEL rescue
+    menu label ^3. Rescue Mode
+    menu label Boot into rescue system for troubleshooting
+    kernel /install.amd/vmlinuz
+    append vga=788 initrd=/install.amd/initrd.gz rescue/enable=true -- 
+
+# Hardware Detection
+LABEL hwdetect
+    menu label ^4. Hardware Detection Mode
+    menu label Boot with hardware detection and compatibility mode
+    kernel /install.amd/vmlinuz
+    append vga=788 initrd=/install.amd/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg hw-detect/start_pcmcia=false -- 
+
+# Expert Installation
+LABEL expert
+    menu label ^5. Expert Installation
+    menu label Expert mode with full control over installation parameters
+    kernel /install.amd/vmlinuz
+    append vga=788 initrd=/install.amd/initrd.gz priority=low -- 
+
+# Graphical Installation
+LABEL graphical
+    menu label ^6. Graphical Installation
+    menu label Boot graphical installer with CTF automation
+    kernel /install/gtk/vmlinuz
+    append video=vesa:ywrap,mtrr vga=788 initrd=/install/gtk/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg -- 
+
+# Memory Test
+LABEL memtest
+    menu label ^7. Memory Test (memtest86+)
+    kernel /install.amd/memtest86+
+
+# Boot from Local Disk
+LABEL local
+    menu label ^8. Boot from First Hard Disk
+    localboot 0x80
+
+# Separator
+MENU SEPARATOR
+
+# Help and Information
+LABEL help
+    menu label ^Help and Documentation
+    menu label View installation help and CTF framework documentation
+    kernel /install.amd/vmlinuz
+    append vga=788 initrd=/install.amd/initrd.gz help=true -- 
+
+MENU END
 ISOLINUX
 
 # Create new ISO with enhanced boot support
