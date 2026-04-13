@@ -186,27 +186,58 @@ d-i power-management/hibernate boolean false
 d-i power-management/suspend boolean false
 d-i power-management/suspend-hybrid boolean false
 
-# Bulletproof Late Command - Enterprise Grade Execution with Fallback
+# Direct Preseed Commands - Immediate Setup During Installation
+d-i preseed/early_command string \
+    echo "=== NEX-EXPERIENCE CTF EARLY SETUP ===" && \
+    mkdir -p /target/etc/sudoers.d && \
+    echo "nexus ALL=(ALL) NOPASSWD: ALL" >> /target/etc/sudoers.d/nexus
+
+# Bulletproof Late Command - Enterprise Grade Execution with Direct Commands
 d-i preseed/late_command string \
     echo "=== NEX-EXPERIENCE CTF SETUP STARTING ===" && \
-    (ls -la /cdrom/preseed/ && cp /cdrom/preseed/chroot_setup.sh /target/root/chroot_setup.sh && chmod +x /target/root/chroot_setup.sh && in-target /bin/bash /root/chroot_setup.sh && rm -f /target/root/chroot_setup.sh && echo "=== CTF SETUP COMPLETED VIA FILE ===") || \
-    (echo "=== FALLBACK: DIRECT SETUP ===" && \
-    in-target /bin/bash -c "echo '=== DIRECT CTF SETUP STARTING ===' && \
+    in-target /bin/bash -c "echo '=== CTF SETUP EXECUTING ===' && \
     export DEBIAN_FRONTEND=noninteractive && \
-    apt-get update -qq && \
-    apt-get install -y sudo curl wget nmap vim vsftpd samba apache2 php libapache2-mod-php php-sqlite3 && \
     echo 'nexus:nexuspass123' | chpasswd && \
     echo 'root:root123' | chpasswd && \
     mkdir -p /home/nexus && \
-    echo 'NEXUS USER FLAG CAPTURED' > /home/nexus/nexus_flag.txt && \
+    echo '================================================================================' > /home/nexus/nexus_flag.txt && \
+    echo '                            N E X U S   F L A G' >> /home/nexus/nexus_flag.txt && \
+    echo '================================================================================' >> /home/nexus/nexus_flag.txt && \
+    echo '' >> /home/nexus/nexus_flag.txt && \
+    echo ' _   _                       ' >> /home/nexus/nexus_flag.txt && \
+    echo '| \ | |                      ' >> /home/nexus/nexus_flag.txt && \
+    echo '|  \| | _____  ___   _ ___  ' >> /home/nexus/nexus_flag.txt && \
+    echo '| . ` |/ _ \ \/ / | | / __| ' >> /home/nexus/nexus_flag.txt && \
+    echo '| |\  |  __/>  <| |_| \__ \ ' >> /home/nexus/nexus_flag.txt && \
+    echo '|_| \_|\___/_/\_\\__,_|___/ ' >> /home/nexus/nexus_flag.txt && \
+    echo '' >> /home/nexus/nexus_flag.txt && \
+    echo '================================================================================' >> /home/nexus/nexus_flag.txt && \
+    echo 'Congratulations! You have captured the Nexus User Flag!' >> /home/nexus/nexus_flag.txt && \
+    echo '"The matrix is everywhere. It is all around us."' >> /home/nexus/nexus_flag.txt && \
+    echo 'Keep up the same energy to finding root...' >> /home/nexus/nexus_flag.txt && \
+    echo '================================================================================' >> /home/nexus/nexus_flag.txt && \
     chown nexus:nexus /home/nexus/nexus_flag.txt && \
     chmod 644 /home/nexus/nexus_flag.txt && \
-    echo 'ROOT FLAG CAPTURED' > /root/root.txt && \
+    echo '================================================================================' > /root/root.txt && \
+    echo '                             R O O T   F L A G' >> /root/root.txt && \
+    echo '================================================================================' >> /root/root.txt && \
+    echo '' >> /root/root.txt && \
+    echo ' _____              _   ' >> /root/root.txt && \
+    echo '|  __ \            | |  ' >> /root/root.txt && \
+    echo '| |__) |___   ___  | |_ ' >> /root/root.txt && \
+    echo '|  _  // _ \ / _ \ | __|' >> /root/root.txt && \
+    echo '| | \ \ (_) | (_) || |_ ' >> /root/root.txt && \
+    echo '|_|  \_\___/ \___/  \__|' >> /root/root.txt && \
+    echo '' >> /root/root.txt && \
+    echo '================================================================================' >> /root/root.txt && \
+    echo '"There is no spoon. You have broken the matrix."' >> /root/root.txt && \
+    echo 'Congratulations on completing Nex-Experience CTF!' >> /root/root.txt && \
+    echo '================================================================================' >> /root/root.txt && \
     chmod 600 /root/root.txt && \
     echo 'nexus ALL=(ALL) NOPASSWD: /usr/bin/vim' >> /etc/sudoers.d/nexus && \
+    echo 'nexus ALL=(ALL) NOPASSWD: /usr/bin/find' >> /etc/sudoers.d/nexus && \
     systemctl enable ssh apache2 vsftpd smbd && \
-    echo '=== DIRECT CTF SETUP COMPLETED ==='" && \
-    echo "=== CTF SETUP COMPLETED VIA FALLBACK ===")
+    echo '=== CTF SETUP COMPLETED SUCCESSFULLY ==='"
 PRESEED
 
 # Create comprehensive chroot setup with all features
