@@ -1,7 +1,7 @@
-# Method 2: Web SQL Injection (Intermediate - 15-30 min)
+# Method 2: Web SQL Injection Portal
 
-## 🎯 Overview
-Exploit vulnerable PHP portal with WAF bypass techniques.
+## Overview
+This method exploits a vulnerable web application with SQL injection to gain unauthorized access and potentially extract sensitive information. The VM contains a deliberately vulnerable SQLi portal at `/portal/`.
 
 ## 🔑 Prerequisites
 - Web access to machine

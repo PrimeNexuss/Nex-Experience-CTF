@@ -1,9 +1,7 @@
-# Method 1: Direct SUID Binary Abuse (Easiest - 5-10 min)
+# Method 1: Direct SUID Binary Exploitation
 
-## 🎯 Overview
-Fastest path to root using pre-installed SUID binaries.
-
-## 🔑 Prerequisites
+## Overview
+This method involves finding and exploiting SUID (Set User ID) binaries that run with elevated privileges. The VM contains multiple SUID binaries for practice.
 - SSH access to machine
 - Basic Linux command knowledge
 

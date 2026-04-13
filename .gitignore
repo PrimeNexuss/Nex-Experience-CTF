@@ -49,15 +49,22 @@ assets/*.gif
 # Walkthrough and documentation (keep private)
 WALKTHROUGH.md
 walkthrough.md
-# Allow README.md and walkthroughs directory
+# Allow README.md and VM overview
 !README.md
-!walkthroughs/
+!walkthroughs/00_vm_overview.md
 # Exclude specific markdown files
 *.md
 !README.md
-!walkthroughs/*.md
+!walkthroughs/00_vm_overview.md
 
 # Future project sandboxes (ignored by default)
 projects/
 project*/
+
+# Credentials and sensitive files (keep private)
+**/credentials.md
+**/creds.md
+**/passwords.md
+**/secrets.md
+**/keys.txt
 

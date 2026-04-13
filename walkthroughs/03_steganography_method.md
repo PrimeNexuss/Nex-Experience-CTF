@@ -1,7 +1,7 @@
-# Method 3: Steganography Analysis (Advanced - 30-45 min)
+# Method 3: Steganography Challenge
 
-## 🎯 Overview
-Extract hidden data from cover image using steganography techniques.
+## Overview
+This method involves extracting hidden information from image files using steganography techniques. The VM contains a comprehensive steganography challenge with multiple tools and hints.
 
 ## 🔑 Prerequisites
 - Image analysis tools
