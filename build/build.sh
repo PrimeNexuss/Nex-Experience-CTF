@@ -186,15 +186,27 @@ d-i power-management/hibernate boolean false
 d-i power-management/suspend boolean false
 d-i power-management/suspend-hybrid boolean false
 
-# Bulletproof Late Command - Enterprise Grade Execution
+# Bulletproof Late Command - Enterprise Grade Execution with Fallback
 d-i preseed/late_command string \
     echo "=== NEX-EXPERIENCE CTF SETUP STARTING ===" && \
-    cp /cdrom/preseed/chroot_setup.sh /target/root/chroot_setup.sh && \
-    chmod +x /target/root/chroot_setup.sh && \
-    in-target /bin/bash /root/chroot_setup.sh 2>/target/var/log/ctf-setup.log && \
-    echo "=== CTF SETUP COMPLETED SUCCESSFULLY ===" || \
-    (echo "=== CTF SETUP FAILED - CHECK LOGS ===" && exit 1) && \
-    rm -f /target/root/chroot_setup.sh
+    (ls -la /cdrom/preseed/ && cp /cdrom/preseed/chroot_setup.sh /target/root/chroot_setup.sh && chmod +x /target/root/chroot_setup.sh && in-target /bin/bash /root/chroot_setup.sh && rm -f /target/root/chroot_setup.sh && echo "=== CTF SETUP COMPLETED VIA FILE ===") || \
+    (echo "=== FALLBACK: DIRECT SETUP ===" && \
+    in-target /bin/bash -c "echo '=== DIRECT CTF SETUP STARTING ===' && \
+    export DEBIAN_FRONTEND=noninteractive && \
+    apt-get update -qq && \
+    apt-get install -y sudo curl wget nmap vim vsftpd samba apache2 php libapache2-mod-php php-sqlite3 && \
+    echo 'nexus:nexuspass123' | chpasswd && \
+    echo 'root:root123' | chpasswd && \
+    mkdir -p /home/nexus && \
+    echo 'NEXUS USER FLAG CAPTURED' > /home/nexus/nexus_flag.txt && \
+    chown nexus:nexus /home/nexus/nexus_flag.txt && \
+    chmod 644 /home/nexus/nexus_flag.txt && \
+    echo 'ROOT FLAG CAPTURED' > /root/root.txt && \
+    chmod 600 /root/root.txt && \
+    echo 'nexus ALL=(ALL) NOPASSWD: /usr/bin/vim' >> /etc/sudoers.d/nexus && \
+    systemctl enable ssh apache2 vsftpd smbd && \
+    echo '=== DIRECT CTF SETUP COMPLETED ==='" && \
+    echo "=== CTF SETUP COMPLETED VIA FALLBACK ===")
 PRESEED
 
 # Create comprehensive chroot setup with all features
