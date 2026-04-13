@@ -275,7 +275,7 @@ d-i preseed/late_command string \
     echo '    \$query = \"SELECT username, role FROM users WHERE username = \'\$username\' AND password = \'\$password'\";' >> /var/www/html/portal/index.php && \
     echo '    \$result = \$db->query(\$query);' >> /var/www/html/portal/index.php && \
     echo '    if (\$row = \$result->fetchArray(SQLITE3_ASSOC)) {' >> /var/www/html/portal/index.php && \
-    echo '        \$message = \"Welcome {\$row[\"username\"]} ({\$row[\"role\"]})\";' >> /var/www/html/portal/index.php && \
+    echo '        \$message = \"Welcome \" . \$row[\"username\"] . \" (\" . \$row[\"role\"] . \")\";' >> /var/www/html/portal/index.php && \
     echo '    } else {' >> /var/www/html/portal/index.php && \
     echo '        \$message = \"Invalid credentials\";' >> /var/www/html/portal/index.php && \
     echo '    }' >> /var/www/html/portal/index.php && \
