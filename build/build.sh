@@ -612,6 +612,18 @@ CHROOT
 
 chmod +x edit/preseed/chroot_setup.sh
 
+# Configure isolinux to use preseed
+echo -e "${GREEN}[+] Configuring boot to use preseed...${NC}"
+cat > edit/isolinux/isolinux.cfg << 'ISOLINUX'
+DEFAULT install
+LABEL install
+    menu label ^Install Nex-Experience CTF
+    kernel /install.amd/vmlinuz
+    append vga=788 initrd=/install.amd/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg ---
+TIMEOUT 5
+PROMPT 0
+ISOLINUX
+
 # Create new ISO with enhanced boot support
 echo -e "${GREEN}[+] Creating perfect ISO with enhanced boot support...${NC}"
 xorriso -as mkisofs -o ../output/Nex-Experience-CTF-Perfect.iso \
