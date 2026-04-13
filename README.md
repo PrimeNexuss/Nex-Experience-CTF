@@ -14,26 +14,25 @@ A custom Debian-based Capture The Flag (CTF) virtual machine built for cybersecu
 * **Production-ready deployment** with industry-standard practices
 
 ### **? Challenge Environment**
-* **15 total challenges** (3 scripted + 12 privilege escalation methods)
-* **Multiple vulnerable services** (Apache, FTP, Samba, SSH)
-* **Advanced privilege escalation paths** (SUID binaries, sudo abuse, steganography)
+* **23 total challenges** (3 scripted + 20+ privilege escalation methods)
+* **Multiple vulnerable services** (Apache, FTP, Samba, SSH, NFS, Docker)
+* **Advanced privilege escalation paths** (SUID binaries, sudo abuse, steganography, web injection)
 * **Hidden flags** (user & root) with ASCII art and congratulatory messages
 * **Enhanced obfuscation** with hidden clues and decoy users
 * **Challenge secrecy** - scripts hidden after execution, only results visible
 
-### **? Privilege Escalation Methods**
-* **SUID Binary Exploitation** (find, nmap, vim, bash, cat, etc.)
-* **Sudo Privilege Escalation** (maintenance user vim access, nexus weak sudo)
-* **Cron Job Exploitation** (vulnerable cron jobs every 5 minutes)
-* **Kernel Exploit Environment** (CVE targets and compilation tools)
-* **Path Manipulation** (PATH injection and malicious binaries)
-* **Service Configuration Exploitation** (vulnerable systemd services)
-* **File Permission Exploitation** (world-writable files and config injection)
-* **Reverse Shell Setup** (Python listeners and client connections)
-* **Password Attack Environment** (wordlists and brute force scripts)
-* **Steganography Challenges** (image analysis and hidden data)
-* **SQL Injection Portal** (WAF-like with case-sensitive bypass)
-* **Ultimate Escalation Scripts** (escalate, rootshell, readflag utilities)
+### **? Privilege Escalation Methods (20+)**
+* **SUID Binary Exploitation** (compiled shells, backup binaries, symlinks)
+* **Sudo Privilege Escalation** (vim, find abuse, maintenance user access)
+* **Cron Job Exploitation** (root cron jobs, user reverse shells)
+* **Path Manipulation** (fake commands, environment variable abuse)
+* **File Permission Exploitation** (world-writable files, config injection)
+* **Web-Based Exploitation** (command injection, SQLi portal)
+* **Network Service Exploitation** (NFS exports, Docker container escape)
+* **Configuration File Abuse** (shadow file manipulation, SSH key injection)
+* **Environment Variable Exploitation** (LD_PRELOAD, PATH hijacking)
+* **Steganography Challenges** (image analysis, hidden data extraction)
+* **Service Misconfigurations** (writable binaries, backup shells)
 
 ### **? Automatic Systems**
 * **Automatic challenge testing** with zero user interaction required
@@ -50,10 +49,11 @@ A custom Debian-based Capture The Flag (CTF) virtual machine built for cybersecu
 * **Complete documentation** with installation guides and troubleshooting
 
 ### **? Build & Deployment**
-* **Enhanced challenge scripts** with multiple fallbacks
-* **Ultimate privilege escalation** with 12-method comprehensive system
-* **Comprehensive validation** of all components and functionality
+* **Perfect build system** combining best of all previous versions
+* **20+ privilege escalation methods** with comprehensive coverage
+* **Enhanced infrastructure** (MBR boot, network setup, MOTD)
 * **Zero-configuration deployment** - everything works out of the box
+* **Secure credentials system** - private credentials.md file
 
 ---
 
@@ -110,20 +110,23 @@ walkthroughs/ -> Comprehensive exploitation guides
 git clone https://github.com/PrimeNexuss/Nex-Experience-CTF.git
 cd Nex-Experience-CTF/build
 
-# Make build script executable
-chmod +x build.sh
-
-# Run the build (with enhanced error handling)
+# Run the perfect build system
 sudo ./build.sh
 ```
 
 ### Build Features
+- **Perfect build system** - combines all previous versions
+- **20+ privilege escalation methods** automatically configured
+- **Enhanced infrastructure** (MBR boot, network setup, MOTD)
+- **Secure credentials system** - private credentials.md file
 - **Multi-source ISO download** with automatic fallbacks
-- **Comprehensive dependency installation** with alternative packages
-- **Enhanced error handling** with detailed logging
-- **Bulletproof package verification** and recovery
-- **Automatic service recovery** and validation
-- **Final build validation** with comprehensive reporting
+- **Comprehensive dependency installation** with error handling
+- **Final build validation** with clean output
+
+### Build Output
+- **ISO**: `output/Nex-Experience-CTF-Perfect.iso`
+- **Credentials**: `output/credentials.md` (private, git-ignored)
+- **Features**: 20+ escalation methods + 3 challenges
 
 ---
 
@@ -132,16 +135,16 @@ sudo ./build.sh
 ### Virtual Machine Options
 ```bash
 # QEMU (recommended for testing)
-qemu-system-x86_64 -cdrom output/Nex-Experience-CTF.iso -m 2048 -net user
+qemu-system-x86_64 -cdrom output/Nex-Experience-CTF-Perfect.iso -m 2048 -net user
 
 # VirtualBox
 VBoxManage createvm --name "Nex-Experience-CTF" --register
 VBoxManage modifyvm "Nex-Experience-CTF" --memory 2048 --cpus 2
 VBoxManage storagectl "Nex-Experience-CTF" --add ide --port 0 --device hdd --type hdd --medium "Nex-Experience-CTF.vdi"
-VBoxManage storageattach "Nex-Experience-CTF" --storagectl ide --port 0 --device 0 --medium "Nex-Experience-CTF.iso"
+VBoxManage storageattach "Nex-Experience-CTF" --storagectl ide --port 0 --device 0 --medium "Nex-Experience-CTF-Perfect.iso"
 
 # VMware
-vmware-player Nex-Experience-CTF.iso
+vmware-player output/Nex-Experience-CTF-Perfect.iso
 ```
 
 ### Network Configuration
@@ -154,19 +157,20 @@ vmware-player Nex-Experience-CTF.iso
 ## 🎯 Objectives
 
 ### Primary Goals
-* Capture **user flag** (`/home/nexus/user.txt`)
+* Capture **user flag** (`/home/nexus/nexus_flag.txt`)
 * Escalate privileges to root
 * Capture **root flag** (`/root/root.txt`)
 
 ### Secondary Goals
-* Exploit **12 comprehensive attack vectors** for complete training
+* Exploit **20+ comprehensive attack vectors** for complete training
 * Master **steganography techniques** for hidden data extraction
 * Practice **privilege escalation** through multiple methods
 * Understand **web application vulnerabilities** and bypasses
+* Complete **3 original challenges** (sudo abuse, SQLi, steganography)
 
 ---
 
-## 🔐 12 Comprehensive Privilege Escalation Methods
+## ? 20+ Comprehensive Privilege Escalation Methods
 
 ### **Method 1: Essential SUID Binaries**
 **Location**: `/home/nexus/bin/`
