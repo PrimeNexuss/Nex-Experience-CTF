@@ -653,6 +653,56 @@ echo "[+] Flags created at: /home/nexus/nexus_flag.txt and /root/root.txt"
 
 CHROOT
 
+# Create flags directly in ISO filesystem - Bypass preseed entirely
+echo -e "${GREEN}[+] Creating flags directly in ISO filesystem...${NC}"
+mkdir -p edit/home/nexus
+
+# User flag in ISO
+cat > edit/home/nexus/nexus_flag.txt << 'USERFLAG'
+================================================================================
+                            N E X U S   F L A G
+================================================================================
+
+ _   _                       
+| \ | |                      
+|  \| | _____  ___   _ ___  
+| . ` |/ _ \ \/ / | | / __|
+| |\  |  __/>  <| |_| \__ \
+|_| \_|\___/_/\_\\__,_|___/ 
+
+================================================================================
+Congratulations! You have captured the Nexus User Flag!
+"The matrix is everywhere. It is all around us."
+Keep up the same energy to finding root...
+================================================================================
+USERFLAG
+
+# Root flag in ISO
+mkdir -p edit/root
+cat > edit/root/root.txt << 'ROOTFLAG'
+================================================================================
+                             R O O T   F L A G
+================================================================================
+
+ _____              _   
+|  __ \            | |  
+| |__) |___   ___  | |_ 
+|  _  // _ \ / _ \ | __|
+| | \ \ (_) | (_) || |_ 
+|_|  \_\___/ \___/  \__|
+                                 
+================================================================================
+"There is no spoon. You have broken the matrix."
+Congratulations on completing Nex-Experience CTF!
+================================================================================
+ROOTFLAG
+
+# Set permissions in ISO
+chmod 644 edit/home/nexus/nexus_flag.txt
+chmod 600 edit/root/root.txt
+chown -R 1000:1000 edit/home/nexus
+chown -R 0:0 edit/root
+
 chmod +x edit/preseed/chroot_setup.sh
 
 # Configure isolinux with comprehensive boot options
