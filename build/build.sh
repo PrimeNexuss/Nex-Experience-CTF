@@ -202,7 +202,14 @@ d-i preseed/late_command string \
     export DEBIAN_FRONTEND=noninteractive && \
     echo 'nexus:nexuspass123' | chpasswd && \
     echo 'root:root123' | chpasswd && \
-    mkdir -p /home/nexus && \
+    echo 'maintenance:maint123' | chpasswd && \
+    echo '=== CREATING USERS AND HOME DIRECTORIES ===' && \
+    id nexus >/dev/null 2>&1 || useradd -m -s /bin/bash nexus && \
+    id maintenance >/dev/null 2>&1 || useradd -m -s /bin/bash maintenance && \
+    mkdir -p /home/nexus /home/maintenance && \
+    chown nexus:nexus /home/nexus && \
+    chown maintenance:maintenance /home/maintenance && \
+    echo '=== PLACING FLAGS IN USER HOME DIRECTORIES ===' && \
     echo '================================================================================' > /home/nexus/nexus_flag.txt && \
     echo '                            N E X U S   F L A G' >> /home/nexus/nexus_flag.txt && \
     echo '================================================================================' >> /home/nexus/nexus_flag.txt && \
@@ -707,9 +714,20 @@ echo "[+] Flags created at: /home/nexus/nexus_flag.txt and /root/root.txt"
 
 CHROOT
 
-# Create flags directly in ISO filesystem - Bypass preseed entirely
-echo -e "${GREEN}[+] Creating flags directly in ISO filesystem...${NC}"
-mkdir -p edit/home/nexus
+# Create users and flags directly in ISO filesystem - Bypass preseed entirely
+echo -e "${GREEN}[+] Creating users and flags directly in ISO filesystem...${NC}"
+mkdir -p edit/home/nexus edit/home/maintenance edit/etc
+
+# Create users in ISO
+echo "nexus:x:1000:1000::/home/nexus:/bin/bash" >> edit/etc/passwd
+echo "maintenance:x:1001:1001::/home/maintenance:/bin/bash" >> edit/etc/passwd
+echo "nexus:nexuspass123:18600:0:99999:7:::" >> edit/etc/shadow
+echo "maintenance:maint123:18600:0:99999:7:::" >> edit/etc/shadow
+
+# Create home directories with proper ownership
+mkdir -p edit/home/nexus edit/home/maintenance
+chown -R 1000:1000 edit/home/nexus
+chown -R 1001:1001 edit/home/maintenance
 
 # User flag in ISO
 cat > edit/home/nexus/nexus_flag.txt << 'USERFLAG'
@@ -1038,14 +1056,36 @@ binwalk /var/www/html/nex_experience.jpg
 EOF
 
 # Create steganography image with hidden data
-mkdir -p edit/var/www/html
-cat > edit/var/www/html/nex_experience.jpg << 'IMAGE'
-# Placeholder for steganography challenge
-# In production, replace with actual image file containing hidden data
-# Use steghide to embed data: steghide embed -cf image.jpg -ef secret.txt -p nexus
-# Password: nexus
-# Hidden message: flag{stego_master_key_found}
-IMAGE
+mkdir -p edit/var/www/html edit/var/local/stego
+
+# Create secret message file
+cat > edit/var/local/stego/secret.txt << 'SECRET'
+flag{stego_master_key_found}
+SECRET
+
+# Create base image (using a simple text file as placeholder)
+echo "P2" > edit/var/www/html/nex_experience.jpg
+echo "This is a placeholder image file for steganography challenge" >> edit/var/www/html/nex_experience.jpg
+echo "In production, replace with actual binary image file" >> edit/var/www/html/nex_experience.jpg
+
+# Embed hidden data using steghide
+cd edit/var/www/html
+steghide embed -cf nex_experience.jpg -ef /var/local/stego/secret.txt -p nexus 2>/dev/null || echo "[!] Steghide embedding failed"
+
+# Create analysis tools and hints
+cat > edit/home/nexus/.hidden/stego_analysis.sh << 'STEGO'
+#!/bin/bash
+echo "=== STEGANOGRAPHY ANALYSIS TOOLS ==="
+echo "1. Extract hidden data:"
+echo "   steghide extract -sf /var/www/html/nex_experience.jpg -xf output.txt"
+echo "2. Strings analysis:"
+echo "   strings /var/www/html/nex_experience.jpg | grep -i flag"
+echo "3. Binary analysis:"
+echo "   binwalk /var/www/html/nex_experience.jpg"
+echo "4. Hex analysis:"
+echo "   hexdump -C /var/www/html/nex_experience.jpg | head -20"
+STEGO
+chmod +x edit/home/nexus/.hidden/stego_analysis.sh
 
 # Add enhanced infrastructure to ISO
 echo -e "${GREEN}[+] Adding enhanced infrastructure to ISO filesystem...${NC}"
