@@ -1754,7 +1754,10 @@ if [ ! -f "isohdpfx.bin" ]; then
     dd if="$ISO_VERSION" bs=1 count=432 of=isohdpfx.bin 2>/dev/null
 fi
 
-# Ensure isolinux.bin exists (copy from original ISO if missing)
+# Ensure isolinux boot files exist (extract from original ISO if missing)
+echo -e "${GREEN}[+] Verifying isolinux boot files...${NC}"
+
+# Extract isolinux.bin
 if [ ! -f "edit/isolinux/isolinux.bin" ]; then
     echo -e "${YELLOW}[!] Boot loader missing, attempting to extract from original ISO...${NC}"
     xorriso -osirrox on -indev "$ISO_VERSION" -outdev edit -extract /isolinux/isolinux.bin edit/isolinux/isolinux.bin 2>/dev/null || {
@@ -1763,6 +1766,45 @@ if [ ! -f "edit/isolinux/isolinux.bin" ]; then
     }
     echo -e "${GREEN}[+] isolinux.bin extracted successfully${NC}"
 fi
+
+# Extract vesamenu.c32 (graphical boot menu)
+if [ ! -f "edit/isolinux/vesamenu.c32" ]; then
+    echo -e "${YELLOW}[!] vesamenu.c32 missing, attempting to extract from original ISO...${NC}"
+    xorriso -osirrox on -indev "$ISO_VERSION" -outdev edit -extract /isolinux/vesamenu.c32 edit/isolinux/vesamenu.c32 2>/dev/null || {
+        echo -e "${YELLOW}[!] vesamenu.c32 not found, boot menu may be text-only${NC}"
+    }
+fi
+
+# Extract boot.cat (boot catalog)
+if [ ! -f "edit/isolinux/boot.cat" ]; then
+    echo -e "${YELLOW}[!] boot.cat missing, will be created during ISO generation${NC}"
+fi
+
+# Extract splash.png if available (boot menu background)
+if [ ! -f "edit/isolinux/splash.png" ]; then
+    echo -e "${YELLOW}[!] splash.png missing, attempting to extract from original ISO...${NC}"
+    xorriso -osirrox on -indev "$ISO_VERSION" -outdev edit -extract /isolinux/splash.png edit/isolinux/splash.png 2>/dev/null || {
+        echo -e "${YELLOW}[!] splash.png not found, boot menu will be plain${NC}"
+    }
+fi
+
+# Verify critical boot kernel and initrd files exist
+echo -e "${GREEN}[+] Verifying critical boot files...${NC}"
+if [ ! -f "edit/install.amd/vmlinuz" ]; then
+    echo -e "${RED}[!] Critical boot file missing: install.amd/vmlinuz${NC}"
+    exit 1
+fi
+if [ ! -f "edit/install.amd/initrd.gz" ]; then
+    echo -e "${RED}[!] Critical boot file missing: install.amd/initrd.gz${NC}"
+    exit 1
+fi
+if [ ! -f "edit/install/gtk/vmlinuz" ]; then
+    echo -e "${YELLOW}[!] Graphical installer kernel missing, GUI boot may not work${NC}"
+fi
+if [ ! -f "edit/install/gtk/initrd.gz" ]; then
+    echo -e "${YELLOW}[!] Graphical installer initrd missing, GUI boot may not work${NC}"
+fi
+echo -e "${GREEN}[+] Critical boot files verified${NC}"
 
 xorriso -as mkisofs -o ../output/Nex-Experience-CTF.iso \
     -isohybrid-mbr isohdpfx.bin \
