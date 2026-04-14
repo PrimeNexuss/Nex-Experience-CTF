@@ -95,8 +95,9 @@ mkdir -p "$WORK_DIR" "$OUTPUT_DIR"
 cd "$WORK_DIR"
 
 # Download ISO if needed (from build_final.sh)
-if [ ! -f "$ISO_VERSION" ]; then
+if [ ! -f "$WORK_DIR/$ISO_VERSION" ]; then
     echo -e "${GREEN}[+] Downloading Debian ISO...${NC}"
+    cd "$SCRIPT_DIR"  # Return to script directory for download
     wget "$ISO_URL" || {
         echo -e "${RED}[!] ISO download failed, trying alternative...${NC}"
         wget "https://mirror.leaseweb.com/debian-cd/12.7.0/amd64/iso-cd/$ISO_VERSION" || {
@@ -107,12 +108,13 @@ if [ ! -f "$ISO_VERSION" ]; then
             }
         }
     }
+    cd "$WORK_DIR"  # Return to work directory
 fi
 
 # Extract MBR template FIRST (from build.sh)
 echo -e "${GREEN}[+] Extracting MBR template from original ISO...${NC}"
 if [ ! -f "isohdpfx.bin" ]; then
-    dd if="$ISO_VERSION" bs=1 count=432 of=isohdpfx.bin 2>/dev/null || {
+    dd if="$WORK_DIR/$ISO_VERSION" bs=1 count=432 of=isohdpfx.bin 2>/dev/null || {
         echo -e "${RED}[!] MBR extraction failed, creating fallback${NC}"
         printf '\0' > isohdpfx.bin
         dd if=/dev/zero bs=440 count=1 conv=notrunc >> isohdpfx.bin 2>/dev/null || true
@@ -125,7 +127,7 @@ mkdir -p "edit"
 
 # Extract ISO (simplified from build_final.sh)
 echo -e "${GREEN}[+] Extracting ISO...${NC}"
-xorriso -osirrox on -indev "$ISO_VERSION" -outdev edit -extract / edit || {
+xorriso -osirrox on -indev "$WORK_DIR/$ISO_VERSION" -outdev edit -extract / edit || {
     echo -e "${RED}[!] ISO extraction failed${NC}"
     exit 1
 }
@@ -1763,7 +1765,7 @@ if [ ! -f "isohdpfx.bin" ]; then
     fi
     
     # Extract MBR template with timeout and error handling
-    timeout 30 dd if="$ISO_VERSION" bs=1 count=432 of=isohdpfx.bin 2>/dev/null || {
+    timeout 30 dd if="$WORK_DIR/$ISO_VERSION" bs=1 count=432 of=isohdpfx.bin 2>/dev/null || {
         echo -e "${RED}[!] Failed to extract MBR template${NC}"
         echo -e "${YELLOW}[!] Creating minimal MBR template...${NC}"
         # Create a basic MBR template if extraction fails
@@ -1786,7 +1788,7 @@ echo -e "${GREEN}[+] Verifying isolinux boot files...${NC}"
 # Extract isolinux.bin
 if [ ! -f "edit/isolinux/isolinux.bin" ]; then
     echo -e "${YELLOW}[!] Boot loader missing, attempting to extract from original ISO...${NC}"
-    xorriso -osirrox on -indev "$ISO_VERSION" -outdev edit -extract /isolinux/isolinux.bin edit/isolinux/isolinux.bin 2>/dev/null || {
+    xorriso -osirrox on -indev "$WORK_DIR/$ISO_VERSION" -outdev edit -extract /isolinux/isolinux.bin edit/isolinux/isolinux.bin 2>/dev/null || {
         echo -e "${RED}[!] Failed to extract isolinux.bin from original ISO${NC}"
         exit 1
     }
@@ -1796,7 +1798,7 @@ fi
 # Extract vesamenu.c32 (graphical boot menu)
 if [ ! -f "edit/isolinux/vesamenu.c32" ]; then
     echo -e "${YELLOW}[!] vesamenu.c32 missing, attempting to extract from original ISO...${NC}"
-    xorriso -osirrox on -indev "$ISO_VERSION" -outdev edit -extract /isolinux/vesamenu.c32 edit/isolinux/vesamenu.c32 2>/dev/null || {
+    xorriso -osirrox on -indev "$WORK_DIR/$ISO_VERSION" -outdev edit -extract /isolinux/vesamenu.c32 edit/isolinux/vesamenu.c32 2>/dev/null || {
         echo -e "${YELLOW}[!] vesamenu.c32 not found, boot menu may be text-only${NC}"
     }
 fi
@@ -1809,7 +1811,7 @@ fi
 # Extract splash.png if available (boot menu background)
 if [ ! -f "edit/isolinux/splash.png" ]; then
     echo -e "${YELLOW}[!] splash.png missing, attempting to extract from original ISO...${NC}"
-    xorriso -osirrox on -indev "$ISO_VERSION" -outdev edit -extract /isolinux/splash.png edit/isolinux/splash.png 2>/dev/null || {
+    xorriso -osirrox on -indev "$WORK_DIR/$ISO_VERSION" -outdev edit -extract /isolinux/splash.png edit/isolinux/splash.png 2>/dev/null || {
         echo -e "${YELLOW}[!] splash.png not found, boot menu will be plain${NC}"
     }
 fi
