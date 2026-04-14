@@ -716,7 +716,14 @@ CHROOT
 
 # Create users and flags directly in ISO filesystem - Bypass preseed entirely
 echo -e "${GREEN}[+] Creating users and flags directly in ISO filesystem...${NC}"
-mkdir -p edit/home/nexus edit/home/maintenance edit/etc
+
+# Create comprehensive directory structure for ISO
+mkdir -p edit/home/nexus edit/home/maintenance edit/root \
+    edit/etc edit/etc/sudoers.d edit/etc/cron.d edit/etc/profile.d \
+    edit/usr/local/bin edit/var/www/html edit/var/www/html/portal edit/var/www/html/stego \
+    edit/home/nexus/.hidden edit/home/nexus/.ssh edit/home/maintenance \
+    edit/var/local/stego edit/tmp edit/usr/local/bin edit/etc/dhcpcd.conf.d \
+    edit/etc/systemd/system/multi-user.target.wants
 
 # Create users in ISO
 echo "nexus:x:1000:1000::/home/nexus:/bin/bash" >> edit/etc/passwd
@@ -1126,6 +1133,7 @@ static domain_name_servers=8.8.8.8 8.8.4.4
 DHCPCD
 
 # Network detection script
+mkdir -p edit/usr/local/bin
 cat > edit/usr/local/bin/nex-network-check << 'NETCHECK'
 #!/bin/bash
 echo "=== Network Interface Detection ==="
