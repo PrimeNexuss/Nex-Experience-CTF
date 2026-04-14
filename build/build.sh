@@ -1759,8 +1759,8 @@ if [ ! -f "isohdpfx.bin" ]; then
     echo -e "${RED}[!] MBR template missing, extracting...${NC}"
     
     # Check if ISO file exists and is readable
-    if [ ! -f "$ISO_VERSION" ]; then
-        echo -e "${RED}[!] ISO file not found: $ISO_VERSION${NC}"
+    if [ ! -f "$WORK_DIR/$ISO_VERSION" ]; then
+        echo -e "${RED}[!] ISO file not found: $WORK_DIR/$ISO_VERSION${NC}"
         exit 1
     fi
     
