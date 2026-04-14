@@ -1846,7 +1846,7 @@ xorriso -as mkisofs -o ../output/Nex-Experience-CTF.iso \
 
 # Clean up old ISOs and verify new ISO was created
 echo -e "${YELLOW}[+] Cleaning up old ISO files...${NC}"
-find ../output -name "*.iso" -type f ! -name "Nex-Experience-CTF.iso" -delete 2>/dev/null || find ../output -name "*.iso" -type f ! -name "Nex-Experience-CTF.iso" -exec rm {} \; 2>/dev/null || true
+find ../output -name "*.iso" -type f ! -name "Nex-Experience-CTF.iso" -delete 2>/dev/null || find ../output -name "*.iso" -type f ! -name "Nex-Experience-CTF.iso" -exec rm {} + 2>/dev/null || true
 
 # Verify ISO was created
 if [ ! -f "../output/Nex-Experience-CTF.iso" ]; then
