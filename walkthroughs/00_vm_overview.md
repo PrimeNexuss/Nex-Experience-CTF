@@ -8,12 +8,6 @@ Welcome to Nex-Experience CTF! This VM contains 20+ privilege escalation methods
 - **Architecture**: amd64
 - **Build**: Nex-Experience CTF Perfect Build System
 
-## Initial Access
-- **Main User**: nexus
-- **Password**: nexuspass123
-- **Maintenance User**: maintenance
-- **Password**: maint123
-
 ## Challenge Structure
 The VM contains multiple layers of challenges:
 

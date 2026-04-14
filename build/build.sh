@@ -1667,31 +1667,65 @@ fi
 # Configure isolinux with comprehensive boot options
 echo -e "${GREEN}[+] Configuring comprehensive boot menu...${NC}"
 mkdir -p edit/isolinux
+cat > edit/isolinux/boot.msg << 'BOOTMSG'
+
+ ================================================================================
+                    N E X - E X P E R I E N C E   C T F
+ ================================================================================
+
+ Choose your installation method:
+
+  1. Automated CTF Installation (Recommended)
+     - Complete CTF setup with all challenges and privilege escalation
+     - 20+ privilege escalation methods pre-configured
+     - 3 original challenges integrated
+     - Enhanced infrastructure and network setup
+
+  2. Manual Installation
+     - Standard Debian installation without CTF automation
+     - Manual configuration required
+
+  3. Rescue Mode
+     - Boot into rescue system for troubleshooting
+
+  4. Hardware Detection Mode
+     - Boot with hardware detection and compatibility mode
+
+  5. Expert Installation
+     - Expert mode with full control over installation parameters
+
+  6. Graphical Installation
+     - Boot graphical installer with CTF automation (GUI mode)
+
+  7. Memory Test (memtest86+)
+     - Run memory diagnostics
+
+  8. Boot from Local Disk
+     - Boot from existing operating system
+
+  H. Help and Documentation
+     - View installation help and CTF framework documentation
+
+ Default selection will occur in 30 seconds...
+
+ ================================================================================
+
+BOOTMSG
+
 cat > edit/isolinux/isolinux.cfg << 'ISOLINUX'
 # Nex-Experience CTF - Enterprise Boot Configuration
-UI vesamenu.c32
-PROMPT 0
-MENU TITLE Nex-Experience CTF Framework v1.0
-MENU BACKGROUND splash.png
-MENU TIMEOUT 30
-MENU ROWS 10
-MENU TABMSGROW 15
-MENU HELPMSGROW 16
-MENU HELPMSGENDROW 29
-MENU COLOR border 30;44 #40ffffff #a0000000 std
-MENU COLOR sel 7;37;40 #e0000000 #20ff8000 std
-MENU COLOR title 1;36;44 #e0400000 #20ffff80 std
-MENU COLOR unsel 37;44 #e0ffffff #20ffffff std
-MENU COLOR help 37;40 #e0ffffff #a0000000 std
-MENU COLOR timeout_msg 37;40 #e0800000 #00000000 std
-MENU COLOR timeout 1;37;40 #e0c00000 #00000000 std
-MENU COLOR tabmsg 31;40 #80ffffff #00000000 std
+# Use text-based menu for compatibility
+PROMPT 1
+TIMEOUT 300
+DEFAULT ctf_auto
+
+# Nex-Experience CTF Boot Menu
+DISPLAY boot.msg
 
 # Default Installation - Automated CTF Setup
 DEFAULT ctf_auto
 LABEL ctf_auto
     menu label ^1. Automated CTF Installation (Recommended)
-    menu label Automated CTF Installation with all challenges and escalation methods
     kernel /install.amd/vmlinuz
     append vga=788 initrd=/install.amd/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg preseed/file=/cdrom/preseed/preseed.cfg preseed/file/checksum=false -- quiet
 
@@ -1873,15 +1907,7 @@ echo -e "${GREEN}[+] Output directory contains 1 ISO file${NC}"
 echo -e "${GREEN}================================================================================${NC}"
 echo -e "${GREEN}                    BUILD COMPLETED${NC}"
 echo -e "${GREEN}================================================================================${NC}"
-echo -e "${GREEN}ISO Location: ../output/Nex-Experience-[+] Configuring comprehensive boot menu...
-[+] Creating perfect ISO with enhanced boot support...
-[!] MBR template missing, extracting...
-[!] ISO file not found: ../work/debian-12.7.0-amd64-netinst.iso
-[!] Current directory: /home/nexus/Videos/nexus/work/edit/var/www/html
-[!] Looking for: ../work/debian-12.7.0-amd64-netinst.iso
-                                                                                                                                                                       
-┌──(nexus㉿kali)-[~/Videos/nexus/build]
-CTF.iso${NC}"
+echo -e "${GREEN}ISO Location: ../output/Nex-Experience-CTF.iso${NC}"
 echo -e "${GREEN}================================================================================${NC}"
 
 # Create credentials file
