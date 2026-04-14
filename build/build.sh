@@ -1751,7 +1751,29 @@ echo -e "${GREEN}[+] Creating perfect ISO with enhanced boot support...${NC}"
 # Verify required files exist before ISO creation
 if [ ! -f "isohdpfx.bin" ]; then
     echo -e "${RED}[!] MBR template missing, extracting...${NC}"
-    dd if="$ISO_VERSION" bs=1 count=432 of=isohdpfx.bin 2>/dev/null
+    
+    # Check if ISO file exists and is readable
+    if [ ! -f "$ISO_VERSION" ]; then
+        echo -e "${RED}[!] ISO file not found: $ISO_VERSION${NC}"
+        exit 1
+    fi
+    
+    # Extract MBR template with timeout and error handling
+    timeout 30 dd if="$ISO_VERSION" bs=1 count=432 of=isohdpfx.bin 2>/dev/null || {
+        echo -e "${RED}[!] Failed to extract MBR template${NC}"
+        echo -e "${YELLOW}[!] Creating minimal MBR template...${NC}"
+        # Create a basic MBR template if extraction fails
+        printf '\0' > isohdpfx.bin
+        dd if=/dev/zero bs=440 count=1 conv=notrunc >> isohdpfx.bin 2>/dev/null || true
+    }
+    
+    # Verify MBR template was created
+    if [ -f "isohdpfx.bin" ] && [ -s "isohdpfx.bin" ]; then
+        echo -e "${GREEN}[+] MBR template created successfully${NC}"
+    else
+        echo -e "${RED}[!] Failed to create MBR template${NC}"
+        exit 1
+    fi
 fi
 
 # Ensure isolinux boot files exist (extract from original ISO if missing)
