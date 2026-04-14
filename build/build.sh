@@ -1080,6 +1080,7 @@ else
 fi
 
 # Create fallback extraction instructions for manual analysis
+mkdir -p edit/var/www/html
 cat > edit/var/www/html/stego_manual.txt << 'MANUAL'
 # Manual Steganography Instructions
 # Since embedding failed, here's the flag:
