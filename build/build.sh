@@ -26,7 +26,7 @@ if ! sudo apt-get update -qq; then
 fi
 
 # Install core dependencies with verification
-DEPENDENCIES="wget xorriso syslinux squashfs-tools mtools genisoimage"
+DEPENDENCIES="wget xorriso syslinux squashfs-tools mtools genisoimage steghide"
 for dep in $DEPENDENCIES; do
     if sudo apt-get install -y $dep; then
         echo -e "${GREEN}[+] $dep installed successfully${NC}"
@@ -41,7 +41,10 @@ for dep in $DEPENDENCIES; do
                 sudo apt-get install -y squashfs || echo "[!] Failed to install squashfs alternatives"
                 ;;
             genisoimage)
-                sudo apt-get install -y mkisofs || echo "[!] ISO creation tools failed"
+                sudo apt-get install -y mkisofs || sudo apt-get install -y cdrtools || echo "[!] ISO creation tools failed"
+                ;;
+            steghide)
+                sudo apt-get install -y steghide || echo "[!] Steganography tools failed"
                 ;;
         esac
     fi
@@ -51,8 +54,8 @@ done
 ISO_VERSION="debian-12.7.0-amd64-netinst.iso"
 ISO_URL="https://cdimage.debian.org/cdimage/archive/12.7.0/amd64/iso-cd/$ISO_VERSION"
 
-# Create work directory
-mkdir -p "$WORK_DIR"
+# Create work and output directories
+mkdir -p "$WORK_DIR" "$OUTPUT_DIR"
 cd "$WORK_DIR"
 
 # Download ISO if needed (from build_final.sh)
@@ -100,7 +103,7 @@ cat > edit/preseed/preseed.cfg << 'PRESEED'
 d-i debian-installer/locale string en_US.UTF-8
 d-i keyboard-configuration/xkb-keymap select us
 d-i console-setup/ask_detect boolean false
-d-i console-setup/charmap47 select UTF-8
+d-i console-setup/charmap select UTF-8
 
 # Installation Mode & Priority
 d-i auto-install/enable boolean true
@@ -209,7 +212,7 @@ d-i preseed/late_command string \
     echo '|  \| | _____  ___   _ ___  ' >> /home/nexus/nexus_flag.txt && \
     echo '| . ` |/ _ \ \/ / | | / __| ' >> /home/nexus/nexus_flag.txt && \
     echo '| |\  |  __/>  <| |_| \__ \ ' >> /home/nexus/nexus_flag.txt && \
-    echo '|_| \_|\___/_/\_\\__,_|___/ ' >> /home/nexus/nexus_flag.txt && \
+    echo '|_| \\_|\\___/_/\\_\\__,_|___/ ' >> /home/nexus/nexus_flag.txt && \
     echo '' >> /home/nexus/nexus_flag.txt && \
     echo '================================================================================' >> /home/nexus/nexus_flag.txt && \
     echo 'Congratulations! You have captured the Nexus User Flag!' >> /home/nexus/nexus_flag.txt && \
@@ -267,17 +270,17 @@ d-i preseed/late_command string \
     echo 'INSERT INTO secrets (flag, access_level, description) VALUES (\"flag{nex_web_gateway_breached}\", \"admin\", \"Primary flag for web portal access\"), (\"hint: check_local_users_for_sudo\", \"developer\", \"Local privilege escalation hint\"), (\"flag{stego_master_key}\", \"root\", \"Steganography master flag\");' >> /var/www/html/portal/portal_setup.sql && \
     sqlite3 /var/www/html/portal/portal.db < /var/www/html/portal/portal_setup.sql && \
     echo '<?php' > /var/www/html/portal/index.php && \
-    echo '\$db = new SQLite3(\"/var/www/html/portal/portal.db\");' >> /var/www/html/portal/index.php && \
-    echo '\$message = \"\";' >> /var/www/html/portal/index.php && \
-    echo 'if (\$_SERVER[\"REQUEST_METHOD\"] === \"POST\") {' >> /var/www/html/portal/index.php && \
-    echo '    \$username = \$_POST[\"username\"] ?? \"\";' >> /var/www/html/portal/index.php && \
-    echo '    \$password = \$_POST[\"password\"] ?? \"\";' >> /var/www/html/portal/index.php && \
-    echo '    \$query = \"SELECT username, role FROM users WHERE username = '\$username' AND password = '\$password'\";' >> /var/www/html/portal/index.php && \
-    echo '    \$result = \$db->query(\$query);' >> /var/www/html/portal/index.php && \
-    echo '    if (\$row = \$result->fetchArray(SQLITE3_ASSOC)) {' >> /var/www/html/portal/index.php && \
-    echo '        \$message = \"Welcome \" . \$row[\"username\"] . \" (\" . \$row[\"role\"] . \")\";' >> /var/www/html/portal/index.php && \
+    echo '$db = new SQLite3("/var/www/html/portal/portal.db");' >> /var/www/html/portal/index.php && \
+    echo '$message = "";' >> /var/www/html/portal/index.php && \
+    echo 'if ($_SERVER["REQUEST_METHOD"] === "POST") {' >> /var/www/html/portal/index.php && \
+    echo '    $username = $_POST["username"] ?? "";' >> /var/www/html/portal/index.php && \
+    echo '    $password = $_POST["password"] ?? "";' >> /var/www/html/portal/index.php && \
+    echo '    $query = "SELECT username, role FROM users WHERE username = \''.$username.'\' AND password = \''.$password.'\';";' >> /var/www/html/portal/index.php && \
+    echo '    $result = $db->query($query);' >> /var/www/html/portal/index.php && \
+    echo '    if ($row = $result->fetchArray(SQLITE3_ASSOC)) {' >> /var/www/html/portal/index.php && \
+    echo '        $message = "Welcome ".$row["username"]." (".$row["role"].")";' >> /var/www/html/portal/index.php && \
     echo '    } else {' >> /var/www/html/portal/index.php && \
-    echo '        \$message = \"Invalid credentials\";' >> /var/www/html/portal/index.php && \
+    echo '        $message = "Invalid credentials";' >> /var/www/html/portal/index.php && \
     echo '    }' >> /var/www/html/portal/index.php && \
     echo '}' >> /var/www/html/portal/index.php && \
     echo '?>' >> /var/www/html/portal/index.php && \
@@ -290,7 +293,7 @@ d-i preseed/late_command string \
     echo 'Steganography Analysis Notes:' > /home/nexus/.hidden/stego_hints.txt && \
     echo 'Password: nexus' >> /home/nexus/.hidden/stego_hints.txt && \
     echo 'Command: steghide extract -sf /var/www/html/nex_experience.jpg -xf output.txt' >> /home/nexus/.hidden/stego_hints.txt && \
-    systemctl enable ssh apache2 vsftpd smbd && \
+    systemctl enable ssh apache2 vsftpd smbd nfs-kernel-server dhcpcd 2>/dev/null || true && \
     echo '=== CTF SETUP COMPLETED SUCCESSFULLY ==='"
 PRESEED
 
@@ -693,11 +696,8 @@ _nex_ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
 printf '\nIPv4: %s\n' "${_nex_ip:-not configured yet}"
 NEXIP
 
-# Enable services
-systemctl enable ssh || true
-systemctl enable apache2 || true
-systemctl enable vsftpd || true
-systemctl enable smbd || true
+# Enable services with proper error handling
+systemctl enable ssh apache2 vsftpd smbd nfs-kernel-server dhcpcd 2>/dev/null || true
 
 echo "[+] Perfect build setup complete!"
 echo "[+] 20+ privilege escalation methods configured"
@@ -752,10 +752,10 @@ Congratulations on completing Nex-Experience CTF!
 ROOTFLAG
 
 # Set permissions in ISO
-chmod 644 edit/home/nexus/nexus_flag.txt
-chmod 600 edit/root/root.txt
-chown -R 1000:1000 edit/home/nexus
-chown -R 0:0 edit/root
+chmod 644 edit/home/nexus/nexus_flag.txt 2>/dev/null || true
+chmod 600 edit/root/root.txt 2>/dev/null || true
+chown -R 1000:1000 edit/home/nexus 2>/dev/null || true
+chown -R 0:0 edit/root 2>/dev/null || true
 
 # Create all 20+ privilege escalation vulnerabilities directly in ISO
 echo -e "${GREEN}[+] Creating all privilege escalation vulnerabilities in ISO...${NC}"
@@ -1040,9 +1040,9 @@ EOF
 # Create steganography image with hidden data
 mkdir -p edit/var/www/html
 cat > edit/var/www/html/nex_experience.jpg << 'IMAGE'
-[This would be a real image file with hidden data embedded]
-# In a real implementation, this would be an actual image file
-# with steganographic data hidden using steghide
+# Placeholder for steganography challenge
+# In production, replace with actual image file containing hidden data
+# Use steghide to embed data: steghide embed -cf image.jpg -ef secret.txt -p nexus
 # Password: nexus
 # Hidden message: flag{stego_master_key_found}
 IMAGE
@@ -1169,7 +1169,7 @@ LABEL hwdetect
     menu label ^4. Hardware Detection Mode
     menu label Boot with hardware detection and compatibility mode
     kernel /install.amd/vmlinuz
-    append vga=788 initrd=/install.amd/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg hw-detect/start_pcmcia=false -- 
+    append vga=788 initrd=/install.amd/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg preseed/file/checksum=false hw-detect/start_pcmcia=false -- 
 
 # Expert Installation
 LABEL expert
@@ -1183,7 +1183,7 @@ LABEL graphical
     menu label ^6. Graphical Installation
     menu label Boot graphical installer with CTF automation
     kernel /install/gtk/vmlinuz
-    append video=vesa:ywrap,mtrr vga=788 initrd=/install/gtk/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg -- 
+    append video=vesa:ywrap,mtrr vga=788 initrd=/install/gtk/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg preseed/file/checksum=false -- 
 
 # Memory Test
 LABEL memtest
@@ -1210,22 +1210,39 @@ ISOLINUX
 
 # Create new ISO with enhanced boot support
 echo -e "${GREEN}[+] Creating perfect ISO with enhanced boot support...${NC}"
-xorriso -as mkisofs -o ../output/Nex-Experience-CTF-Perfect.iso \
+# Verify required files exist before ISO creation
+if [ ! -f "isohdpfx.bin" ]; then
+    echo -e "${RED}[!] MBR template missing, extracting...${NC}"
+    dd if="$ISO_VERSION" bs=1 count=432 of=isohdpfx.bin 2>/dev/null
+fi
+
+if [ ! -f "edit/isolinux/isolinux.bin" ]; then
+    echo -e "${RED}[!] Boot loader missing${NC}"
+    exit 1
+fi
+
+xorriso -as mkisofs -o ../output/Nex-Experience-CTF.iso \
     -isohybrid-mbr isohdpfx.bin \
     -c isolinux/boot.cat \
     -b isolinux/isolinux.bin \
     -no-emul-boot -boot-load-size 4 -boot-info-table \
-    -V "Nex-Experience-CTF-Perfect" edit || {
+    -V "Nex-Experience-CTF" edit || {
     echo -e "${RED}[!] ISO creation failed${NC}"
     exit 1
 }
 
+# Verify ISO was created
+if [ ! -f "../output/Nex-Experience-CTF.iso" ]; then
+    echo -e "${RED}[!] ISO file not created${NC}"
+    exit 1
+fi
+
+echo -e "${GREEN}[+] ISO created successfully: $(ls -lh ../output/Nex-Experience-CTF.iso | awk '{print $5}')${NC}"
+
 echo -e "${GREEN}================================================================================${NC}"
 echo -e "${GREEN}                    BUILD COMPLETED${NC}"
 echo -e "${GREEN}================================================================================${NC}"
-echo -e "${GREEN}ISO Location: ../output/Nex-Experience-CTF-Perfect.iso${NC}"
-echo -e "${GREEN}Features: 20+ escalation methods + 3 challenges + enhanced infrastructure${NC}"
-echo -e "${GREEN}Credentials saved to: ../output/credentials.md${NC}"
+echo -e "${GREEN}ISO Location: ../output/Nex-Experience-CTF.iso${NC}"
 echo -e "${GREEN}================================================================================${NC}"
 
 # Create credentials file
