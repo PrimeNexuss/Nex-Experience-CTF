@@ -1659,6 +1659,7 @@ fi
 
 # Configure isolinux with comprehensive boot options
 echo -e "${GREEN}[+] Configuring comprehensive boot menu...${NC}"
+mkdir -p edit/isolinux
 cat > edit/isolinux/isolinux.cfg << 'ISOLINUX'
 # Nex-Experience CTF - Enterprise Boot Configuration
 UI vesamenu.c32
@@ -1753,9 +1754,14 @@ if [ ! -f "isohdpfx.bin" ]; then
     dd if="$ISO_VERSION" bs=1 count=432 of=isohdpfx.bin 2>/dev/null
 fi
 
+# Ensure isolinux.bin exists (copy from original ISO if missing)
 if [ ! -f "edit/isolinux/isolinux.bin" ]; then
-    echo -e "${RED}[!] Boot loader missing${NC}"
-    exit 1
+    echo -e "${YELLOW}[!] Boot loader missing, attempting to extract from original ISO...${NC}"
+    xorriso -osirrox on -indev "$ISO_VERSION" -outdev edit -extract /isolinux/isolinux.bin edit/isolinux/isolinux.bin 2>/dev/null || {
+        echo -e "${RED}[!] Failed to extract isolinux.bin from original ISO${NC}"
+        exit 1
+    }
+    echo -e "${GREEN}[+] isolinux.bin extracted successfully${NC}"
 fi
 
 xorriso -as mkisofs -o ../output/Nex-Experience-CTF.iso \
