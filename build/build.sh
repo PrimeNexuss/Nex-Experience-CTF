@@ -112,7 +112,11 @@ fi
 # Extract MBR template FIRST (from build.sh)
 echo -e "${GREEN}[+] Extracting MBR template from original ISO...${NC}"
 if [ ! -f "isohdpfx.bin" ]; then
-    dd if="$ISO_VERSION" bs=1 count=432 of=isohdpfx.bin 2>/dev/null
+    dd if="$ISO_VERSION" bs=1 count=432 of=isohdpfx.bin 2>/dev/null || {
+        echo -e "${RED}[!] MBR extraction failed, creating fallback${NC}"
+        printf '\0' > isohdpfx.bin
+        dd if=/dev/zero bs=440 count=1 conv=notrunc >> isohdpfx.bin 2>/dev/null || true
+    }
 fi
 
 # Create working directories
@@ -1840,7 +1844,7 @@ xorriso -as mkisofs -o ../output/Nex-Experience-CTF.iso \
 
 # Clean up old ISOs and verify new ISO was created
 echo -e "${YELLOW}[+] Cleaning up old ISO files...${NC}"
-find ../output -name "*.iso" -type f ! -name "Nex-Experience-CTF.iso" -delete 2>/dev/null || true
+find ../output -name "*.iso" -type f ! -name "Nex-Experience-CTF.iso" -delete 2>/dev/null || find ../output -name "*.iso" -type f ! -name "Nex-Experience-CTF.iso" -exec rm {} \; 2>/dev/null || true
 
 # Verify ISO was created
 if [ ! -f "../output/Nex-Experience-CTF.iso" ]; then
