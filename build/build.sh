@@ -1713,50 +1713,31 @@ cat > edit/isolinux/boot.msg << 'BOOTMSG'
 BOOTMSG
 
 cat > edit/isolinux/isolinux.cfg << 'ISOLINUX'
-# Nex-Experience CTF - Custom Boot Configuration
 DEFAULT ctf_auto
 PROMPT 0
 TIMEOUT 30
-
-# Automated CTF Installation (Recommended)
 LABEL ctf_auto
     kernel /install.amd/vmlinuz
-    append vga=788 initrd=/install.amd/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg preseed/file/checksum=false -- quiet
-
-# Manual Installation
+    append vga=788 initrd=/install.amd/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg preseed/file=/cdrom/preseed/preseed.cfg preseed/file/checksum=false -- quiet
 LABEL manual
     kernel /install.amd/vmlinuz
     append vga=788 initrd=/install.amd/initrd.gz -- 
-
-# Rescue Mode
 LABEL rescue
     kernel /install.amd/vmlinuz
     append vga=788 initrd=/install.amd/initrd.gz rescue/enable=true -- 
-
-# Hardware Detection Mode
 LABEL hardware
     kernel /install.amd/vmlinuz
     append vga=788 initrd=/install.amd/initrd.gz hw-detect/start_pcmcia=false -- 
-
-# Expert Installation
 LABEL expert
     kernel /install.amd/vmlinuz
     append vga=788 initrd=/install.amd/initrd.gz priority=low -- 
-
-# Graphical Installation
 LABEL graphical
     kernel /install/gtk/vmlinuz
-    append video=vesa:ywrap,mtrr vga=788 initrd=/install/gtk/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg preseed/file/checksum=false -- 
-
-# Memory Test
+    append video=vesa:ywrap,mtrr vga=788 initrd=/install/gtk/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg preseed/file=/cdrom/preseed/preseed.cfg preseed/file/checksum=false -- 
 LABEL memtest
     kernel /install.amd/memtest86+.bin
-
-# Boot from Local Disk
 LABEL localboot
     localboot 0x80
-
-# Help
 LABEL help
     kernel /install.amd/vmlinuz
     append vga=788 initrd=/install.amd/initrd.gz help=true -- 
