@@ -1754,6 +1754,8 @@ ISOLINUX
 
 # Create new ISO with enhanced boot support
 echo -e "${GREEN}[+] Creating perfect ISO with enhanced boot support...${NC}"
+# Return to work directory for MBR extraction
+cd "$WORK_DIR"
 # Verify required files exist before ISO creation
 if [ ! -f "isohdpfx.bin" ]; then
     echo -e "${RED}[!] MBR template missing, extracting...${NC}"
@@ -1870,7 +1872,15 @@ echo -e "${GREEN}[+] Output directory contains 1 ISO file${NC}"
 echo -e "${GREEN}================================================================================${NC}"
 echo -e "${GREEN}                    BUILD COMPLETED${NC}"
 echo -e "${GREEN}================================================================================${NC}"
-echo -e "${GREEN}ISO Location: ../output/Nex-Experience-CTF.iso${NC}"
+echo -e "${GREEN}ISO Location: ../output/Nex-Experience-[+] Configuring comprehensive boot menu...
+[+] Creating perfect ISO with enhanced boot support...
+[!] MBR template missing, extracting...
+[!] ISO file not found: ../work/debian-12.7.0-amd64-netinst.iso
+[!] Current directory: /home/nexus/Videos/nexus/work/edit/var/www/html
+[!] Looking for: ../work/debian-12.7.0-amd64-netinst.iso
+                                                                                                                                                                       
+┌──(nexus㉿kali)-[~/Videos/nexus/build]
+CTF.iso${NC}"
 echo -e "${GREEN}================================================================================${NC}"
 
 # Create credentials file
