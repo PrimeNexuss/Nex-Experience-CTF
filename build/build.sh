@@ -1790,13 +1790,49 @@ if [ ! -f "edit/isolinux/isolinux.bin" ]; then
     echo -e "${GREEN}[+] isolinux.bin extracted successfully${NC}"
 fi
 
-# Extract vesamenu.c32 (graphical boot menu)
-if [ ! -f "edit/isolinux/vesamenu.c32" ]; then
-    echo -e "${YELLOW}[!] vesamenu.c32 missing, attempting to extract from original ISO...${NC}"
-    xorriso -osirrox on -indev "$WORK_DIR/$ISO_VERSION" -outdev edit -extract /isolinux/vesamenu.c32 edit/isolinux/vesamenu.c32 2>/dev/null || {
-        echo -e "${YELLOW}[!] vesamenu.c32 not found, boot menu may be text-only${NC}"
-    }
-fi
+# Create simple boot.msg instead of using vesamenu.c32
+cat > edit/isolinux/boot.msg << 'BOOTMSG'
+
+ ================================================================================
+                    N E X - E X P E R I E N C E   C T F
+ ================================================================================
+
+ Automated CTF Installation (Default)
+ - Complete CTF setup with all challenges and privilege escalation
+ - 20+ privilege escalation methods pre-configured
+ - 3 original challenges integrated
+ - Enhanced infrastructure and network setup
+
+ Manual Installation
+ - Standard Debian installation without CTF automation
+ - Manual configuration required
+
+ Rescue Mode
+ - Boot into rescue system for troubleshooting
+
+ Hardware Detection Mode
+ - Boot with hardware detection and compatibility mode
+
+ Expert Installation
+ - Expert mode with full control over installation parameters
+
+ Graphical Installation
+ - Boot graphical installer with CTF automation (GUI mode)
+
+ Memory Test (memtest86+)
+ - Run memory diagnostics
+
+ Boot from Local Disk
+ - Boot from existing operating system
+
+ Help and Documentation
+ - View installation help and CTF framework documentation
+
+ Default selection will occur in 30 seconds...
+
+ ================================================================================
+
+BOOTMSG
 
 # Extract isolinux.bin from original ISO if missing
 if [ ! -f "edit/isolinux/isolinux.bin" ]; then
