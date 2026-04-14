@@ -1186,7 +1186,13 @@ ln -s /lib/systemd/system/apache2.service edit/etc/systemd/system/multi-user.tar
 ln -s /lib/systemd/system/vsftpd.service edit/etc/systemd/system/multi-user.target.wants/vsftpd.service 2>/dev/null || true
 ln -s /lib/systemd/system/smbd.service edit/etc/systemd/system/multi-user.target.wants/smbd.service 2>/dev/null || true
 
-chmod +x edit/preseed/chroot_setup.sh
+# Make chroot_setup.sh executable with error handling
+if [ -f edit/preseed/chroot_setup.sh ]; then
+    chmod +x edit/preseed/chroot_setup.sh
+else
+    echo -e "${RED}[!] chroot_setup.sh not found${NC}"
+    exit 1
+fi
 
 # Configure isolinux with comprehensive boot options
 echo -e "${GREEN}[+] Configuring comprehensive boot menu...${NC}"
