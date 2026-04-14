@@ -61,9 +61,8 @@ if ! sudo apt-get update -qq; then
     exit 1
 fi
 
-# Install core dependencies with verification
-DEPENDENCIES="wget xorriso syslinux squashfs-tools mtools genisoimage steghide"
 # Install core dependencies with verification and atomic operations
+DEPENDENCIES="wget xorriso syslinux squashfs-tools mtools genisoimage steghide"
 for dep in $DEPENDENCIES; do
     if sudo apt-get install -y $dep; then
         echo -e "${GREEN}[+] $dep installed successfully${NC}"
@@ -342,7 +341,8 @@ d-i preseed/late_command string \
 PRESEED
 
 # Create comprehensive chroot setup with all features
-cat > edit/preseed/chroot_setup.sh << 'CHROOT'
+echo -e "${GREEN}[+] Creating chroot setup script...${NC}"
+if ! cat > edit/preseed/chroot_setup.sh << 'CHROOT'
 #!/bin/bash
 set -e
 
@@ -750,6 +750,11 @@ echo "[+] Enhanced infrastructure from build.sh"
 echo "[+] Flags created at: /home/nexus/nexus_flag.txt and /root/root.txt"
 
 CHROOT
+then
+    echo -e "${RED}[!] Failed to create chroot_setup.sh${NC}"
+    exit 1
+fi
+echo -e "${GREEN}[+] chroot_setup.sh created successfully${NC}"
 
 # Create users and flags directly in ISO filesystem - Bypass preseed entirely
 echo -e "${GREEN}[+] Creating users and flags directly in ISO filesystem...${NC}"
@@ -1101,7 +1106,7 @@ binwalk /var/www/html/nex_experience.jpg
 EOF
 
 # Create steganography image with hidden data
-mkdir -p edit/var/www/html edit/var/local/stego
+mkdir -p edit/var/www/html edit/var/local/stego edit/var/www/html/stego
 
 # Create secret message file
 cat > edit/var/local/stego/secret.txt << 'SECRET'
@@ -1224,10 +1229,15 @@ ln -s /lib/systemd/system/vsftpd.service edit/etc/systemd/system/multi-user.targ
 ln -s /lib/systemd/system/smbd.service edit/etc/systemd/system/multi-user.target.wants/smbd.service 2>/dev/null || true
 
 # Make chroot_setup.sh executable with error handling
+echo -e "${GREEN}[+] Verifying chroot_setup.sh exists...${NC}"
 if [ -f edit/preseed/chroot_setup.sh ]; then
+    echo -e "${GREEN}[+] Found chroot_setup.sh, setting permissions...${NC}"
     chmod +x edit/preseed/chroot_setup.sh
+    echo -e "${GREEN}[+] chroot_setup.sh is executable${NC}"
 else
     echo -e "${RED}[!] chroot_setup.sh not found${NC}"
+    echo -e "${RED}[!] Expected location: edit/preseed/chroot_setup.sh${NC}"
+    echo -e "${RED}[!] Directory contents:$(ls -la edit/preseed/ 2>/dev/null || echo ' Directory not found')${NC}"
     exit 1
 fi
 
