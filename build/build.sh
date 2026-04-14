@@ -1761,6 +1761,8 @@ if [ ! -f "isohdpfx.bin" ]; then
     # Check if ISO file exists and is readable
     if [ ! -f "$ISO_VERSION" ]; then
         echo -e "${RED}[!] ISO file not found: $ISO_VERSION${NC}"
+        echo -e "${YELLOW}[!] Current directory: $(pwd)${NC}"
+        echo -e "${YELLOW}[!] Looking for: $ISO_VERSION${NC}"
         exit 1
     fi
     
