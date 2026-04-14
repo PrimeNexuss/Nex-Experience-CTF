@@ -272,7 +272,7 @@ d-i preseed/late_command string \
     echo 'if (\$_SERVER[\"REQUEST_METHOD\"] === \"POST\") {' >> /var/www/html/portal/index.php && \
     echo '    \$username = \$_POST[\"username\"] ?? \"\";' >> /var/www/html/portal/index.php && \
     echo '    \$password = \$_POST[\"password\"] ?? \"\";' >> /var/www/html/portal/index.php && \
-    echo '    \$query = \"SELECT username, role FROM users WHERE username = \'\$username\' AND password = \'\$password'\";' >> /var/www/html/portal/index.php && \
+    echo '    \$query = \"SELECT username, role FROM users WHERE username = '\$username' AND password = '\$password';\";' >> /var/www/html/portal/index.php && \
     echo '    \$result = \$db->query(\$query);' >> /var/www/html/portal/index.php && \
     echo '    if (\$row = \$result->fetchArray(SQLITE3_ASSOC)) {' >> /var/www/html/portal/index.php && \
     echo '        \$message = \"Welcome \" . \$row[\"username\"] . \" (\" . \$row[\"role\"] . \")\";' >> /var/www/html/portal/index.php && \
