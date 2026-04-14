@@ -1022,6 +1022,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 PHP
 
 # Original Challenge 3: Steganography
+# Ensure all required directories exist
 mkdir -p edit/var/www/html/stego edit/home/nexus/.hidden edit/var/local/stego
 
 cat > edit/var/www/html/stego/README.md << 'EOF'
