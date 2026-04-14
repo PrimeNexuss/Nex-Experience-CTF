@@ -1271,13 +1271,26 @@ xorriso -as mkisofs -o ../output/Nex-Experience-CTF.iso \
     exit 1
 }
 
+# Clean up old ISOs and verify new ISO was created
+echo -e "${YELLOW}[+] Cleaning up old ISO files...${NC}"
+find ../output -name "*.iso" -type f ! -name "Nex-Experience-CTF.iso" -delete 2>/dev/null || true
+
 # Verify ISO was created
 if [ ! -f "../output/Nex-Experience-CTF.iso" ]; then
     echo -e "${RED}[!] ISO file not created${NC}"
     exit 1
 fi
 
+# Verify only one ISO exists
+ISO_COUNT=$(find ../output -name "*.iso" -type f | wc -l)
+if [ "$ISO_COUNT" -ne 1 ]; then
+    echo -e "${RED}[!] Multiple ISOs found in output directory${NC}"
+    echo -e "${RED}[!] Expected 1, found $ISO_COUNT${NC}"
+    exit 1
+fi
+
 echo -e "${GREEN}[+] ISO created successfully: $(ls -lh ../output/Nex-Experience-CTF.iso | awk '{print $5}')${NC}"
+echo -e "${GREEN}[+] Output directory contains 1 ISO file${NC}"
 
 echo -e "${GREEN}================================================================================${NC}"
 echo -e "${GREEN}                    BUILD COMPLETED${NC}"
