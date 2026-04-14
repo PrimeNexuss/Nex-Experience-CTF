@@ -14,6 +14,42 @@ echo -e "${GREEN}===============================================================
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
+# Ensure clean working environment
+echo -e "${GREEN}[+] Starting Nex-Experience CTF Build...${NC}"
+echo -e "${GREEN}================================================================================${NC}"
+
+# Function to ensure persistent file creation
+ensure_file() {
+    local file_path="$1"
+    local content="$2"
+    local max_attempts=3
+    local attempt=1
+    
+    while [ $attempt -le $max_attempts ]; do
+        if echo "$content" > "$file_path" 2>/dev/null; then
+            echo -e "${GREEN}[+] Created: $file_path${NC}"
+            return 0
+        else
+            echo -e "${YELLOW}[!] Attempt $attempt failed for: $file_path${NC}"
+            mkdir -p "$(dirname "$file_path")" 2>/dev/null
+            attempt=$((attempt + 1))
+        fi
+    done
+    
+    echo -e "${RED}[!] Failed to create: $file_path${NC}"
+    return 1
+}
+
+# Function to verify file exists
+verify_file() {
+    local file_path="$1"
+    if [ ! -f "$file_path" ]; then
+        echo -e "${RED}[!] Missing file: $file_path${NC}"
+        return 1
+    fi
+    return 0
+}
+
 # Repo layout paths
 WORK_DIR="../work"
 OUTPUT_DIR="../output"
@@ -27,6 +63,7 @@ fi
 
 # Install core dependencies with verification
 DEPENDENCIES="wget xorriso syslinux squashfs-tools mtools genisoimage steghide"
+# Install core dependencies with verification and atomic operations
 for dep in $DEPENDENCIES; do
     if sudo apt-get install -y $dep; then
         echo -e "${GREEN}[+] $dep installed successfully${NC}"
