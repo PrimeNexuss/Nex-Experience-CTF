@@ -51,8 +51,9 @@ verify_file() {
 }
 
 # Repo layout paths
-WORK_DIR="../work"
-OUTPUT_DIR="../output"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+WORK_DIR="$SCRIPT_DIR/../work"
+OUTPUT_DIR="$SCRIPT_DIR/../output"
 
 # Install dependencies with error handling (from build.sh)
 echo -e "${GREEN}[+] Installing dependencies...${NC}"
