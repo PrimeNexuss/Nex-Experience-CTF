@@ -1817,6 +1817,15 @@ if [ ! -f "edit/isolinux/vesamenu.c32" ]; then
     }
 fi
 
+# Extract isolinux.bin from original ISO if missing
+if [ ! -f "edit/isolinux/isolinux.bin" ]; then
+    echo -e "${YELLOW}[!] isolinux.bin missing, extracting from original ISO...${NC}"
+    xorriso -osirrox on -indev "$WORK_DIR/$ISO_VERSION" -outdev edit -extract /isolinux/isolinux.bin edit/isolinux/isolinux.bin 2>/dev/null || {
+        echo -e "${RED}[!] Failed to extract isolinux.bin${NC}"
+        exit 1
+    }
+fi
+
 # Extract boot.cat (boot catalog)
 if [ ! -f "edit/isolinux/boot.cat" ]; then
     echo -e "${YELLOW}[!] boot.cat missing, will be created during ISO generation${NC}"
