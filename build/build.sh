@@ -1790,14 +1790,14 @@ if [ ! -f "edit/isolinux/isolinux.bin" ]; then
     echo -e "${GREEN}[+] isolinux.bin extracted successfully${NC}"
 fi
 
-# Create simple boot.msg instead of using vesamenu.c32
+# Create professional boot menu with complete Debian override
 cat > edit/isolinux/boot.msg << 'BOOTMSG'
 
  ================================================================================
                     N E X - E X P E R I E N C E   C T F
  ================================================================================
 
- Automated CTF Installation (Default)
+ Automated CTF Installation [DEFAULT]
  - Complete CTF setup with all challenges and privilege escalation
  - 20+ privilege escalation methods pre-configured
  - 3 original challenges integrated
