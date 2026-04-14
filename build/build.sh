@@ -1759,13 +1759,13 @@ if [ ! -f "isohdpfx.bin" ]; then
     echo -e "${RED}[!] MBR template missing, extracting...${NC}"
     
     # Check if ISO file exists and is readable
-    if [ ! -f "$WORK_DIR/$ISO_VERSION" ]; then
-        echo -e "${RED}[!] ISO file not found: $WORK_DIR/$ISO_VERSION${NC}"
+    if [ ! -f "$ISO_VERSION" ]; then
+        echo -e "${RED}[!] ISO file not found: $ISO_VERSION${NC}"
         exit 1
     fi
     
     # Extract MBR template with timeout and error handling
-    timeout 30 dd if="$WORK_DIR/$ISO_VERSION" bs=1 count=432 of=isohdpfx.bin 2>/dev/null || {
+    timeout 30 dd if="$ISO_VERSION" bs=1 count=432 of=isohdpfx.bin 2>/dev/null || {
         echo -e "${RED}[!] Failed to extract MBR template${NC}"
         echo -e "${YELLOW}[!] Creating minimal MBR template...${NC}"
         # Create a basic MBR template if extraction fails
