@@ -1667,11 +1667,10 @@ fi
 # Configure isolinux with minimal boot configuration
 echo -e "${GREEN}[+] Configuring minimal boot configuration...${NC}"
 mkdir -p edit/isolinux
-  3. Rescue Mode
-     - Boot into rescue system for troubleshooting
+echo -e "${GREEN}[+] Applying professional CTF structure to boot menu...${NC}"
 
-  4. Hardware Detection Mode
-     - Boot with hardware detection and compatibility mode
+# Create professional boot message using CTF framework
+cat > edit/isolinux/boot.msg << 'BOOTMSG'
 
  ================================================================================
                     N E X - E X P E R I E N C E   C T F
@@ -1694,6 +1693,18 @@ mkdir -p edit/isolinux
  - Boot with hardware detection and compatibility mode
 
  Expert Installation
+ - Expert mode with full control over installation parameters
+
+ Graphical Installation
+ - Boot graphical installer with CTF automation (GUI mode)
+
+ Memory Test (memtest86+)
+ - Run memory diagnostics
+
+ Boot from Local Disk
+ - Boot from existing operating system
+
+ Help and Documentation
  - View installation help and CTF framework documentation
 
  Default selection will occur in 30 seconds...
@@ -1702,7 +1713,7 @@ mkdir -p edit/isolinux
 
 BOOTMSG
 
-# Create minimal isolinux.cfg for maximum compatibility
+# Create minimal isolinux.cfg using professional CTF approach
 cat > edit/isolinux/isolinux.cfg << 'ISOLINUX'
 DEFAULT ctf_auto
 PROMPT 0
