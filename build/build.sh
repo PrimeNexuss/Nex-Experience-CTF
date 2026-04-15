@@ -1713,7 +1713,7 @@ cat > edit/isolinux/boot.msg << 'BOOTMSG'
 
 BOOTMSG
 
-# Create minimal isolinux.cfg that forces custom boot menu
+# Create comprehensive isolinux.cfg that completely overrides Debian boot menu
 cat > edit/isolinux/isolinux.cfg << 'ISOLINUX'
 DEFAULT ctf_auto
 PROMPT 0
@@ -1721,6 +1721,29 @@ TIMEOUT 30
 LABEL ctf_auto
     kernel /install.amd/vmlinuz
     append vga=788 initrd=/install.amd/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg preseed/file=/cdrom/preseed/preseed.cfg preseed/file/checksum=false -- quiet
+LABEL manual
+    kernel /install.amd/vmlinuz
+    append vga=788 initrd=/install.amd/initrd.gz -- 
+LABEL rescue
+    kernel /install.amd/vmlinuz
+    append vga=788 initrd=/install.amd/initrd.gz rescue/enable=true -- 
+LABEL hardware
+    kernel /install.amd/vmlinuz
+    append vga=788 initrd=/install.amd/initrd.gz hw-detect/start_pcmcia=false -- 
+LABEL expert
+    kernel /install.amd/vmlinuz
+    append vga=788 initrd=/install.amd/initrd.gz priority=low -- 
+LABEL graphical
+    kernel /install/gtk/vmlinuz
+    append video=vesa:ywrap,mtrr vga=788 initrd=/install/gtk/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg preseed/file=/cdrom/preseed/preseed.cfg preseed/file/checksum=false -- 
+LABEL memtest
+    kernel /install.amd/memtest86+.bin
+LABEL localboot
+    localboot 0x80
+LABEL help
+    kernel /install.amd/vmlinuz
+    append vga=788 initrd=/install.amd/initrd.gz help=true -- 
+ISOLINUX
 LABEL manual
     kernel /install.amd/vmlinuz
     append vga=788 initrd=/install.amd/initrd.gz -- 
