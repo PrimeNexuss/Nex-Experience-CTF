@@ -1814,7 +1814,7 @@ cat > edit/isolinux/boot.msg << 'BOOTMSG'
 
 BOOTMSG
 
-# Create boot configuration that forces custom menu display
+# Create final comprehensive boot menu solution with complete Debian override
 cat > edit/isolinux/isolinux.cfg << 'ISOLINUX'
 DEFAULT ctf_auto
 PROMPT 1
@@ -1823,6 +1823,7 @@ DISPLAY boot.msg
 LABEL ctf_auto
     kernel /install.amd/vmlinuz
     append vga=788 initrd=/install.amd/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg preseed/file=/cdrom/preseed/preseed.cfg preseed/file/checksum=false -- quiet
+ISOLINUX
 ISOLINUX
 LABEL manual
     append vga=788 initrd=/install.amd/initrd.gz -- 
