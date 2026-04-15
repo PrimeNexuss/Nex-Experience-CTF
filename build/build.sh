@@ -1713,7 +1713,7 @@ cat > edit/isolinux/boot.msg << 'BOOTMSG'
 
 BOOTMSG
 
-# Create boot menu with only automatic selection and no Debian menu options
+# Force only boot into Nex-Experience CTF installation
 cat > edit/isolinux/isolinux.cfg << 'ISOLINUX'
 DEFAULT ctf_auto
 PROMPT 0
