@@ -114,7 +114,7 @@
 ├── output/                # Generated artifacts (gitignored)
 │   ├── Nex-Experience-CTF-Perfect.iso
 │   └── credentials.md     # Private credentials (gitignored)
-└── README.md              # Public technical documentation
+└── README.md              
 ```
 
 ---
