@@ -1664,45 +1664,37 @@ else
     exit 1
 fi
 
-# Configure isolinux with simple text-based boot configuration
-echo -e "${GREEN}[+] Configuring simple boot menu...${NC}"
+# Configure isolinux with minimal boot configuration
+echo -e "${GREEN}[+] Configuring minimal boot configuration...${NC}"
 mkdir -p edit/isolinux
-cat > edit/isolinux/boot.msg << 'BOOTMSG'
-
-  Nex-Experience CTF - Automated Installation
-  ==========================================
-  
-  1. Automated CTF Installation (DEFAULT)
-     Complete CTF setup with all challenges
-  
-     - 20+ privilege escalation methods pre-configured
-     - 3 original challenges integrated
-     - Enhanced infrastructure and network setup
-
-  2. Manual Installation
-     - Standard Debian installation without CTF automation
-     - Manual configuration required
-
   3. Rescue Mode
      - Boot into rescue system for troubleshooting
 
   4. Hardware Detection Mode
      - Boot with hardware detection and compatibility mode
 
-  5. Expert Installation
-     - Expert mode with full control over installation parameters
+ ================================================================================
+                    N E X - E X P E R I E N C E   C T F
+ ================================================================================
 
-  6. Graphical Installation
-     - Boot graphical installer with CTF automation (GUI mode)
+ Automated CTF Installation [DEFAULT]
+ - Complete CTF setup with all challenges and privilege escalation
+ - 20+ privilege escalation methods pre-configured
+ - 3 original challenges integrated
+ - Enhanced infrastructure and network setup
 
-  7. Memory Test (memtest86+)
-     - Run memory diagnostics
+ Manual Installation
+ - Standard Debian installation without CTF automation
+ - Manual configuration required
 
-  8. Boot from Local Disk
-     - Boot from existing operating system
+ Rescue Mode
+ - Boot into rescue system for troubleshooting
 
-  H. Help and Documentation
-     - View installation help and CTF framework documentation
+ Hardware Detection Mode
+ - Boot with hardware detection and compatibility mode
+
+ Expert Installation
+ - View installation help and CTF framework documentation
 
  Default selection will occur in 30 seconds...
 
@@ -1710,6 +1702,7 @@ cat > edit/isolinux/boot.msg << 'BOOTMSG'
 
 BOOTMSG
 
+# Create minimal isolinux.cfg for maximum compatibility
 cat > edit/isolinux/isolinux.cfg << 'ISOLINUX'
 DEFAULT ctf_auto
 PROMPT 0
