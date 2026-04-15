@@ -1770,14 +1770,60 @@ cat > edit/isolinux/boot.msg << 'BOOTMSG'
 
 BOOTMSG
 
-# Force only boot into Nex-Experience CTF installation
+# Create comprehensive boot menu that displays during boot
+cat > edit/isolinux/boot.msg << 'BOOTMSG'
+
+ ================================================================================
+                    N E X - E X P E R I E N C E   C T F
+ ================================================================================
+
+ Automated CTF Installation [DEFAULT]
+ - Complete CTF setup with all challenges and privilege escalation
+ - 20+ privilege escalation methods pre-configured
+ - 3 original challenges integrated
+ - Enhanced infrastructure and network setup
+
+ Manual Installation
+ - Standard Debian installation without CTF automation
+ - Manual configuration required
+
+ Rescue Mode
+ - Boot into rescue system for troubleshooting
+
+ Hardware Detection Mode
+ - Boot with hardware detection and compatibility mode
+
+ Expert Installation
+ - Expert mode with full control over installation parameters
+
+ Graphical Installation
+ - Boot graphical installer with CTF automation (GUI mode)
+
+ Memory Test (memtest86+)
+ - Run memory diagnostics
+
+ Boot from Local Disk
+ - Boot from existing operating system
+
+ Help and Documentation
+ - View installation help and CTF framework documentation
+
+ Default selection will occur in 30 seconds...
+
+ ================================================================================
+
+BOOTMSG
+
+# Create boot configuration that shows custom menu
 cat > edit/isolinux/isolinux.cfg << 'ISOLINUX'
 DEFAULT ctf_auto
-PROMPT 0
+PROMPT 1
 TIMEOUT 30
+DISPLAY boot.msg
 LABEL ctf_auto
     kernel /install.amd/vmlinuz
     append vga=788 initrd=/install.amd/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg preseed/file=/cdrom/preseed/preseed.cfg preseed/file/checksum=false -- quiet
+ISOLINUX
 LABEL manual
     append vga=788 initrd=/install.amd/initrd.gz -- 
 LABEL rescue
