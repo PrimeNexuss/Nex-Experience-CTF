@@ -1778,10 +1778,7 @@ TIMEOUT 30
 LABEL ctf_auto
     kernel /install.amd/vmlinuz
     append vga=788 initrd=/install.amd/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg preseed/file=/cdrom/preseed/preseed.cfg preseed/file/checksum=false -- quiet
-ISOLINUX
-ISOLINUX
 LABEL manual
-    kernel /install.amd/vmlinuz
     append vga=788 initrd=/install.amd/initrd.gz -- 
 LABEL rescue
     kernel /install.amd/vmlinuz
