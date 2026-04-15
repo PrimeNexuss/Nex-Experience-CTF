@@ -1713,7 +1713,7 @@ cat > edit/isolinux/boot.msg << 'BOOTMSG'
 
 BOOTMSG
 
-# Create minimal isolinux.cfg using professional CTF approach
+# Create minimal isolinux.cfg that forces custom boot menu
 cat > edit/isolinux/isolinux.cfg << 'ISOLINUX'
 DEFAULT ctf_auto
 PROMPT 0
