@@ -1770,7 +1770,7 @@ cat > edit/isolinux/boot.msg << 'BOOTMSG'
 
 BOOTMSG
 
-# Create comprehensive boot menu that displays during boot
+# Create comprehensive boot menu display solution that forces Nex-Experience CTF menu
 cat > edit/isolinux/boot.msg << 'BOOTMSG'
 
  ================================================================================
@@ -1814,7 +1814,7 @@ cat > edit/isolinux/boot.msg << 'BOOTMSG'
 
 BOOTMSG
 
-# Create boot configuration that shows custom menu
+# Create boot configuration that forces custom menu display
 cat > edit/isolinux/isolinux.cfg << 'ISOLINUX'
 DEFAULT ctf_auto
 PROMPT 1
