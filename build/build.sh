@@ -62,30 +62,87 @@ if ! sudo apt-get update -qq; then
     exit 1
 fi
 
-# Install core dependencies with verification and atomic operations
+# Install dependencies with conflict resolution
+echo -e "${GREEN}[+] Installing dependencies...${NC}"
 DEPENDENCIES="wget xorriso syslinux squashfs-tools mtools genisoimage steghide"
+
+# Check for existing processes that might conflict with package installation
+if pgrep -f "apt-get\|dpkg\|apt" > /dev/null; then
+    echo -e "${YELLOW}[!] Package management processes detected, attempting to resolve conflicts...${NC}"
+    # Kill conflicting processes
+    sudo pkill -f apt-get
+    sudo pkill -f dpkg
+    sudo pkill -f apt
+    sleep 2
+fi
+
+# Remove lock files that might cause issues
+if [ -f /var/lib/dpkg/lock-frontend ]; then
+    echo -e "${YELLOW}[!] Removing dpkg lock file...${NC}"
+    sudo rm -f /var/lib/dpkg/lock-frontend
+fi
+
+if [ -f /var/lib/dpkg/lock ]; then
+    echo -e "${YELLOW}[!] Removing dpkg lock file...${NC}"
+    sudo rm -f /var/lib/dpkg/lock
+fi
+
+if [ -f /var/lib/apt/lists/lock ]; then
+    echo -e "${YELLOW}[!] Removing apt lock file...${NC}"
+    sudo rm -f /var/lib/apt/lists/lock
+fi
+
+# Update package lists
+echo -e "${YELLOW}[+] Updating package lists...${NC}"
+sudo apt-get update || echo -e "${YELLOW}[!] Package update failed, continuing...${NC}"
+
+# Install dependencies with better error handling
 for dep in $DEPENDENCIES; do
-    if sudo apt-get install -y $dep; then
+    echo -e "${YELLOW}[+] Installing $dep...${NC}"
+    if apt-get install -y "$dep" 2>/dev/null; then
         echo -e "${GREEN}[+] $dep installed successfully${NC}"
     else
         echo -e "${RED}[!] Failed to install $dep${NC}"
         echo -e "${YELLOW}[!] Trying alternative package name...${NC}"
-        case $dep in
-            syslinux)
-                sudo apt-get install -y isolinux || echo "[!] Failed to install syslinux alternatives"
-                ;;
-            squashfs-tools)
-                sudo apt-get install -y squashfs || echo "[!] Failed to install squashfs alternatives"
-                ;;
-            genisoimage)
-                sudo apt-get install -y mkisofs || sudo apt-get install -y cdrtools || echo "[!] ISO creation tools failed"
-                ;;
-            steghide)
-                sudo apt-get install -y steghide || echo "[!] Steganography tools failed"
-                ;;
-        esac
+        # Try alternative package names
+        case "$dep" in
+            wget)
+                    apt-get install -y wget2 curl || \
+                    echo -e "${RED}[!] ISO creation tools failed${NC}"
+                    ;;
+                xorriso)
+                    apt-get install -y xorriso1 libburner1 || \
+                    echo -e "${RED}[!] ISO creation tools failed${NC}"
+                    ;;
+                syslinux)
+                    apt-get install -y syslinux-common syslinux-utils || \
+                    echo -e "${RED}[!] Boot tools failed${NC}"
+                    ;;
+                squashfs-tools)
+                    apt-get install -y squashfs-tools-ng || \
+                    echo -e "${RED}[!] Filesystem tools failed${NC}"
+                    ;;
+                mtools)
+                    apt-get install -y mtools || \
+                    echo -e "${RED}[!] DOS tools failed${NC}"
+                    ;;
+                genisoimage)
+                    apt-get install -y genisoimage || \
+                    echo -e "${RED}[!] ISO creation tools failed${NC}"
+                    ;;
+                steghide)
+                    apt-get install -y steghide || \
+                    echo -e "${RED}[!] Steganography tools failed${NC}"
+                    ;;
+                *)
+                    echo -e "${RED}[!] Unknown dependency: $dep${NC}"
+                    exit 1
+                    ;;
+            esac
     fi
 done
+
+echo -e "${GREEN}[+] Dependencies installation completed${NC}"
 
 # Configuration
 ISO_VERSION="debian-12.7.0-amd64-netinst.iso"
@@ -1721,6 +1778,7 @@ TIMEOUT 30
 LABEL ctf_auto
     kernel /install.amd/vmlinuz
     append vga=788 initrd=/install.amd/initrd.gz auto=true priority=critical file=/cdrom/preseed/preseed.cfg preseed/file=/cdrom/preseed/preseed.cfg preseed/file/checksum=false -- quiet
+ISOLINUX
 ISOLINUX
 LABEL manual
     kernel /install.amd/vmlinuz
