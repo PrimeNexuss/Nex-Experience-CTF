@@ -1664,19 +1664,17 @@ else
     exit 1
 fi
 
-# Configure isolinux with comprehensive boot options
-echo -e "${GREEN}[+] Configuring comprehensive boot menu...${NC}"
+# Configure isolinux with simple text-based boot configuration
+echo -e "${GREEN}[+] Configuring simple boot menu...${NC}"
 mkdir -p edit/isolinux
 cat > edit/isolinux/boot.msg << 'BOOTMSG'
 
- ================================================================================
-                    N E X - E X P E R I E N C E   C T F
- ================================================================================
-
- Choose your installation method:
-
-  1. Automated CTF Installation (Recommended)
-     - Complete CTF setup with all challenges and privilege escalation
+  Nex-Experience CTF - Automated Installation
+  ==========================================
+  
+  1. Automated CTF Installation (DEFAULT)
+     Complete CTF setup with all challenges
+  
      - 20+ privilege escalation methods pre-configured
      - 3 original challenges integrated
      - Enhanced infrastructure and network setup
@@ -1779,64 +1777,12 @@ fi
 
 # Ensure isolinux boot files exist (extract from original ISO if missing)
 echo -e "${GREEN}[+] Verifying isolinux boot files...${NC}"
-
-# Extract isolinux.bin
 if [ ! -f "edit/isolinux/isolinux.bin" ]; then
     echo -e "${YELLOW}[!] Boot loader missing, attempting to extract from original ISO...${NC}"
     xorriso -osirrox on -indev "$WORK_DIR/$ISO_VERSION" -outdev edit -extract /isolinux/isolinux.bin edit/isolinux/isolinux.bin 2>/dev/null || {
         echo -e "${RED}[!] Failed to extract isolinux.bin from original ISO${NC}"
         exit 1
     }
-    echo -e "${GREEN}[+] isolinux.bin extracted successfully${NC}"
-fi
-
-# Create professional boot menu with complete Debian override
-cat > edit/isolinux/boot.msg << 'BOOTMSG'
-
- ================================================================================
-                    N E X - E X P E R I E N C E   C T F
- ================================================================================
-
- Automated CTF Installation [DEFAULT]
- - Complete CTF setup with all challenges and privilege escalation
- - 20+ privilege escalation methods pre-configured
- - 3 original challenges integrated
- - Enhanced infrastructure and network setup
-
- Manual Installation
- - Standard Debian installation without CTF automation
- - Manual configuration required
-
- Rescue Mode
- - Boot into rescue system for troubleshooting
-
- Hardware Detection Mode
- - Boot with hardware detection and compatibility mode
-
- Expert Installation
- - Expert mode with full control over installation parameters
-
- Graphical Installation
- - Boot graphical installer with CTF automation (GUI mode)
-
- Memory Test (memtest86+)
- - Run memory diagnostics
-
- Boot from Local Disk
- - Boot from existing operating system
-
- Help and Documentation
- - View installation help and CTF framework documentation
-
- Default selection will occur in 30 seconds...
-
- ================================================================================
-
-BOOTMSG
-
-# Extract isolinux.bin from original ISO if missing
-if [ ! -f "edit/isolinux/isolinux.bin" ]; then
-    echo -e "${YELLOW}[!] isolinux.bin missing, extracting from original ISO...${NC}"
     xorriso -osirrox on -indev "$WORK_DIR/$ISO_VERSION" -outdev edit -extract /isolinux/isolinux.bin edit/isolinux/isolinux.bin 2>/dev/null || {
         echo -e "${RED}[!] Failed to extract isolinux.bin${NC}"
         exit 1
