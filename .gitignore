@@ -8,6 +8,9 @@ output/
 # Cached upstream installer ISOs (huge; download during build or via docs)
 build/*.iso
 
+# Build working directory (regenerated every build)
+build/iso_work/
+
 # Extracted isohybrid MBR template (can be regenerated)
 build/isohdpfx.bin
 
