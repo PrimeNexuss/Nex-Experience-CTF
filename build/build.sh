@@ -36,10 +36,10 @@ apt install -y wget xorriso isolinux squashfs-tools mtools syslinux-utils
 [ -f /usr/lib/ISOLINUX/isohdpfx.bin ] \
   || error "isohdpfx.bin missing — run: apt install isolinux"
 
-# ── Download Debian 13 ISO ────────────────────────────────────
-# Updated for current Debian version as of 2026
-ISO_URL="https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.4.0-amd64-netinst.iso"
-ISO_NAME="debian-13.4.0-amd64-netinst.iso"
+# ── Download Debian 12 ISO ────────────────────────────────────
+# 'latest' redirect never 404s when Debian releases a new point version
+ISO_URL="https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-12-netinst-latest.iso"
+ISO_NAME="debian-12-netinst-latest.iso"
 
 if [ ! -f "$ISO_NAME" ]; then
     info "Downloading Debian 12 ISO..."
@@ -346,7 +346,7 @@ cat > /var/www/html/index.html << 'HTML'
 </head>
 <body>
 <pre>
-             _   _               ______                        _                          
+            _   _               ______                        _                          
             | \ | |             |  ____|                      (_)                         
             |  \| | _____  __   | |__  __  __ _ __   ___ _ __  _  ___ _ __   ___ ___     
             | . ` |/ _ \ \/ /   |  __| \ \/ /| '_ \ / _ \ '__|| |/ _ \ '_ \ / __/ _ \   
@@ -485,7 +485,13 @@ fi
 
 # ── Repack ISO ────────────────────────────────────────────────
 info "Repacking ISO..."
-OUTPUT_ISO="Nex-Experience-CTF-Debian12.iso"
+OUTPUT_ISO="output/Nex-Experience-CTF-Debian12.iso"
+
+# Remove previous ISO if it exists
+if [ -f "$OUTPUT_ISO" ]; then
+    info "Removing previous ISO..."
+    rm -f "$OUTPUT_ISO"
+fi
 
 # shellcheck disable=SC2086
 xorriso -as mkisofs \
