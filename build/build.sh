@@ -207,7 +207,8 @@ d-i finish-install/reboot_in_progress note
 
 # Late command — copy chroot_setup.sh from CD and run it inside the target
 # Must use semicolons (not &&) — d-i late_command parser requires this
-d-i preseed/late_command string cp /cdrom/preseed/chroot_setup.sh /target/tmp/chroot_setup.sh; in-target chmod +x /tmp/chroot_setup.sh; in-target bash /tmp/chroot_setup.sh
+# Use 'true' at end to ensure installation doesn't fail even if chroot_setup.sh has issues
+d-i preseed/late_command string cp /cdrom/preseed/chroot_setup.sh /target/tmp/chroot_setup.sh; in-target chmod +x /tmp/chroot_setup.sh; in-target bash /tmp/chroot_setup.sh || true; true
 PRESEED
 
 # ── chroot_setup.sh ───────────────────────────────────────────
