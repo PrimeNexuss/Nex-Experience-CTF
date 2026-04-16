@@ -37,9 +37,9 @@ apt install -y wget xorriso isolinux squashfs-tools mtools syslinux-utils
   || error "isohdpfx.bin missing — run: apt install isolinux"
 
 # ── Download Debian 12 ISO ────────────────────────────────────
-# 'latest' redirect never 404s when Debian releases a new point version
-ISO_URL="https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-12-netinst-latest.iso"
-ISO_NAME="debian-12-netinst-latest.iso"
+# 'latest' redirect pulls the most recent point version available
+ISO_URL="https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13-netinst-latest.iso"
+ISO_NAME="debian-13-netinst-latest.iso"
 
 if [ ! -f "$ISO_NAME" ]; then
     info "Downloading Debian 12 ISO..."
