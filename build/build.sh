@@ -222,11 +222,14 @@ set -e
 # Prevent any apt interactive prompts from blocking the install
 export DEBIAN_FRONTEND=noninteractive
 
-apt-get update -qq
+apt-get update -qq || true
 apt-get install -y \
   vsftpd samba apache2 steghide nmap \
   figlet toilet \
-  libjpeg62-turbo libexiv2-27
+  libjpeg-turbo libexiv2 2>/dev/null || \
+apt-get install -y \
+  vsftpd samba apache2 steghide nmap \
+  figlet toilet 2>/dev/null || true
 
 # ── stegseek — install from GitHub .deb (not in Debian repos) ─
 # Subshell with set +e so a download failure does not abort the build
@@ -485,7 +488,7 @@ fi
 
 # ── Repack ISO ────────────────────────────────────────────────
 info "Repacking ISO..."
-OUTPUT_ISO="output/Nex-Experience-CTF-Debian12.iso"
+OUTPUT_ISO="../output/Nex-Experience-CTF-Debian13.iso"
 
 # Remove previous ISO if it exists
 if [ -f "$OUTPUT_ISO" ]; then
