@@ -466,11 +466,11 @@ CHROOT
 chmod +x iso_work/edit/preseed/chroot_setup.sh
 
 # ── Cover image ───────────────────────────────────────────────
-if [ -f "nex_experience.jpg" ]; then
+if [ -f "../assets/nex_experience.jpg" ]; then
     info "Adding cover image..."
-    cp nex_experience.jpg iso_work/edit/preseed/
+    cp ../assets/nex_experience.jpg iso_work/edit/preseed/
 else
-    warn "nex_experience.jpg not found in current directory — skipping (non-critical)"
+    warn "nex_experience.jpg not found in ../assets/ — skipping (non-critical)"
 fi
 
 # ── EFI image check ───────────────────────────────────────────
