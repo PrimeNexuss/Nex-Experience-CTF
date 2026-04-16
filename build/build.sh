@@ -42,7 +42,7 @@ ISO_URL="https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13-net
 ISO_NAME="debian-13-netinst-latest.iso"
 
 if [ ! -f "$ISO_NAME" ]; then
-    info "Downloading Debian 12 ISO..."
+    info "Downloading Debian 13 ISO..."
     wget -c "$ISO_URL" -O "$ISO_NAME"
 fi
 
