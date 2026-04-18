@@ -6,6 +6,20 @@
 
 ---
 
+## ⚙️ Dependencies
+
+These tools are required on the target VM (or available in the build) for the steganography challenge and advanced analysis guides referenced in the project:
+
+- `steghide` — primary steganography embed/extract
+- `binwalk` — embedded file detection and carving
+- `exiftool` — metadata inspection
+- `foremost` / `scalpel` — file carving tools (fallbacks)
+- `strings`, `hexdump` / `xxd` — binary/text extraction (coreutils)
+- `stegseek` (optional) — additional stego cracking tool
+
+Note: The `build/build.sh` attempts to install `steghide` and will try to obtain `stegseek` during setup; other tools should be installed on the VM or provided via the build environment.
+
+
 ## 🏗️ Technical Architecture
 
 ### **Core System Architecture**

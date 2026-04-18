@@ -306,6 +306,7 @@ cat > /var/www/html/index.html << 'HTML'
 </html>
 HTML
 
+
 # ── User flag ─────────────────────────────────────────────────
 mkdir -p /home/nexus
 cat > /home/nexus/user.txt << 'USERFLAG'
@@ -392,6 +393,14 @@ chmod +x "$MNT/tmp/ctf_setup.sh"
 # This is the KEY difference — runs directly on the build machine,
 # no network needed at VM runtime, everything guaranteed to be there.
 info "Running CTF setup inside chroot (needs internet on THIS machine)..."
+# Ensure web cover image from repo assets is present inside the chroot web root
+if [ -f "$(pwd)/assets/nex_experience.jpg" ]; then
+  info "Copying assets/nex_experience.jpg into chroot web root..."
+  mkdir -p "$MNT/var/www/html"
+  cp "$(pwd)/assets/nex_experience.jpg" "$MNT/var/www/html/nex_experience.jpg" || error "Failed to copy nex_experience.jpg into chroot"
+else
+  error "assets/nex_experience.jpg not found in repo; aborting build"
+fi
 chroot "$MNT" /tmp/ctf_setup.sh
 info "CTF setup complete."
 

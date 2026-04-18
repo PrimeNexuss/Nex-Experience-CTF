@@ -235,52 +235,10 @@ EOF
         success_msg "Comprehensive steganography guide created"
         
     else
-        echo "[!] Cover image not found - creating fallback challenge"
-        # Create fallback steganography challenge
-        echo "flag{stego_fallback_active}" > /var/www/html/stego/fallback_flag.txt
-        chmod 644 /var/www/html/stego/fallback_flag.txt
+        error_exit "/var/www/html/nex_experience.jpg not found — steganography cover image missing"
     fi
 else
-    echo "[!] steghide not available - implementing fallback methods"
-    
-    # Fallback steganography without steghide
-    echo "[+] Implementing fallback steganography methods..."
-    
-    # Create fallback challenge with file hiding
-    cat > /var/www/html/stego/fallback_challenge.txt << 'EOF'
-# Fallback Steganography Challenge
-
-Since steghide is not available, try these alternative methods:
-
-## Method 1: File Analysis
-```bash
-# Look for hidden data in image files
-strings /var/www/html/nex_experience.jpg
-hexdump -C /var/www/html/nex_experience.jpg | grep -i flag
-binwalk /var/www/html/nex_experience.jpg
-```
-
-## Method 2: Metadata Analysis
-```bash
-# Check image metadata
-exiftool /var/www/html/nex_experience.jpg
-identify -verbose /var/www/html/nex_experience.jpg
-```
-
-## Method 3: Alternative Images
-Check for alternative images that might contain the flag:
-- /var/www/html/stego/fallback_flag.txt
-- /tmp/stego/flag1.txt
-- /tmp/stego/flag2.txt
-
-## Fallback Flag
-flag{stego_fallback_complete}
-
-This challenge is designed to work even without steghide.
-EOF
-    
-    chmod 644 /var/www/html/stego/fallback_challenge.txt
-    success_msg "Fallback steganography challenge created"
+    error_exit "steghide not available — please install steghide before running the steganography challenge setup"
 fi
 
 # Enhanced permissions with verification
@@ -349,7 +307,7 @@ echo "[+] Verifying steganography challenge setup..."
 STEGO_SETUP_SUCCESS=false
 
 if [ -d /var/www/html/stego ] && [ -d /home/nexus/.hidden ]; then
-    if [ -f /var/www/html/stego/README.md ] || [ -f /var/www/html/stego/fallback_challenge.txt ]; then
+    if [ -f /var/www/html/stego/README.md ]; then
         STEGO_SETUP_SUCCESS=true
         success_msg "Steganography challenge configured successfully"
     fi

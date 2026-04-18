@@ -47,15 +47,14 @@ assets/*.gif
 **/.secrets/
 
 # Walkthrough and documentation (keep private)
+# Ignore all walkthrough markdown by default, but keep the VM overview
+walkthroughs/*.md
+!walkthroughs/00_vm_overview.md
 WALKTHROUGH.md
 walkthrough.md
-# Allow README.md and VM overview
-!README.md
-!walkthroughs/00_vm_overview.md
-# Exclude specific markdown files
+# Exclude other markdown files by default but allow README
 *.md
 !README.md
-!walkthroughs/00_vm_overview.md
 
 # Future project sandboxes (ignored by default)
 projects/
