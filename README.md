@@ -509,7 +509,7 @@ find /home/nexus/bin -perm -u=s -type f
 
 *Built with 🔥 and ❤️ for the cybersecurity education community*
 
-> **Version**: 2.0.0 | **Last Updated**: 2024 | **Status**: Production Ready
+> **Version**: 2.0.0 | **Last Updated**: 2026 | **Status**: Production Ready
 - **03_steganography_challenge.sh**: Multi-level steganography operational
 
 #### **✅ 12 Privilege Escalation Methods**
