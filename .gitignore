@@ -33,6 +33,8 @@ Thumbs.db
 # Assets and media files (large, can be regenerated)
 assets/*.jpg
 assets/*.png
+!assets/nex-experience.png
+!assets/nex_experience.jpg
 assets/*.gif
 **/*.jpg
 **/*.png
