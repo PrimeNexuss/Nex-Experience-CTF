@@ -4,9 +4,17 @@ work/
 # Output artifacts (generated)
 output/
 *.iso
+*.img
+*.ova
+*.ovf
+*.vmdk
 
 # Cached upstream installer ISOs (huge; download during build or via docs)
 build/*.iso
+build/*.img
+build/*.ova
+build/*.ovf
+build/*.vmdk
 
 # Extracted isohybrid MBR template (can be regenerated)
 build/isohdpfx.bin
