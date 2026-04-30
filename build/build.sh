@@ -484,8 +484,13 @@ trap - EXIT   # Disable the trap since we already cleaned up
 # ── Convert raw image to VMDK for VirtualBox ─────────────────
 info "Converting raw image to VMDK..."
 VMDK="Nex-Experience-CTF.vmdk"
-qemu-img convert -f raw -O vmdk "$IMG" "$VMDK"
-rm -f "$IMG"
+if qemu-img convert -f raw -O vmdk "$IMG" "$VMDK"; then
+  info "VMDK conversion successful"
+  rm -f "$IMG"
+else
+  error "VMDK conversion failed - check disk image and qemu-img"
+  exit 1
+fi
 
 # ── Create OVF descriptor so VirtualBox can import directly ──
 info "Creating OVA package for VirtualBox..."
@@ -561,8 +566,13 @@ cat > Nex-Experience-CTF.ovf << OVF
 OVF
 
 # Pack VMDK + OVF into a single .ova tarball
-tar -cf "$OVA" Nex-Experience-CTF.ovf "$VMDK"
-rm -f Nex-Experience-CTF.ovf "$VMDK"
+if tar -cf "$OVA" Nex-Experience-CTF.ovf "$VMDK"; then
+  info "OVA package created successfully"
+  rm -f Nex-Experience-CTF.ovf "$VMDK"
+else
+  error "OVA package creation failed - check disk space and permissions"
+  exit 1
+fi
 
 # ── Done ──────────────────────────────────────────────────────
 info "============================================================"
