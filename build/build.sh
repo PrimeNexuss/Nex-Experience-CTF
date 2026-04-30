@@ -436,12 +436,12 @@ grub-install \
 # ── Write GRUB config — Nex-Experience branded ────────────────
 mkdir -p "$MNT/boot/grub"
 
-# Find actual kernel and initrd filenames inside the chroot
-VMLINUZ_NAME=$(ls "$MNT/boot/vmlinuz-"* 2>/dev/null | sort -V | tail -1 | xargs basename)
-INITRD_NAME=$(ls  "$MNT/boot/initrd.img-"* 2>/dev/null | sort -V | tail -1 | xargs basename)
+# Find actual kernel and initrd filenames inside chroot
+VMLINUZ_NAME=$(ls "$MNT/boot/vmlinuz-"* 2>/dev/null | sort -V | tail -1 | head -1 | xargs basename 2>/dev/null || echo "")
+INITRD_NAME=$(ls "$MNT/boot/initrd.img-"* 2>/dev/null | sort -V | tail -1 | head -1 | xargs basename 2>/dev/null || echo "")
 
 [ -z "$VMLINUZ_NAME" ] && error "No vmlinuz found in $MNT/boot — debootstrap may have failed"
-[ -z "$INITRD_NAME"  ] && error "No initrd.img found in $MNT/boot — debootstrap may have failed"
+[ -z "$INITRD_NAME" ] && error "No initrd.img found in $MNT/boot — debootstrap may have failed"
 
 info "Kernel : $VMLINUZ_NAME"
 info "Initrd : $INITRD_NAME"
