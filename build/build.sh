@@ -104,7 +104,7 @@ for mirror in "${DEBOOTSTRAP_MIRRORS[@]}"; do
   if debootstrap \
     --arch=amd64 \
     --variant=minbase \
-    --include=systemd,systemd-sysv,dbus,apt,coreutils,util-linux,procps,locales,libc-bin,debian-archive-keyring,linux-image-amd64 \
+    --include=systemd,systemd-sysv,dbus,apt,coreutils,util-linux,procps,locales,libc-bin,debian-archive-keyring,linux-image-amd64,initramfs-tools,grub-pc \
     bookworm \
     "$MNT" \
     "$mirror"; then
@@ -177,7 +177,15 @@ apt-get install -y \
   net-tools \
   sudo \
   bash-completion \
-  libjpeg62-turbo libexiv2-27
+  libjpeg62-turbo libexiv2-27 \
+  vim-tiny \
+  file \
+  less \
+  man-db \
+  pciutils \
+  usbutils \
+  lsof \
+  psmisc
 
 # ── stegseek ─────────────────────────────────────────────────
 echo "[*] Attempting stegseek install..."
