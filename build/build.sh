@@ -104,7 +104,7 @@ for mirror in "${DEBOOTSTRAP_MIRRORS[@]}"; do
   if debootstrap \
     --arch=amd64 \
     --variant=minbase \
-    --include=systemd,systemd-sysv,dbus,apt,coreutils,util-linux,procps,locales,libc-bin,debian-archive-keyring \
+    --include=systemd,systemd-sysv,dbus,apt,coreutils,util-linux,procps,locales,libc-bin,debian-archive-keyring,linux-image-amd64 \
     bookworm \
     "$MNT" \
     "$mirror"; then
