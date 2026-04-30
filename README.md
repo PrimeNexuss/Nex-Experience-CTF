@@ -26,9 +26,8 @@ sudo ./build.sh
 ```
 
 ### Output Files
-- **Primary**: `Nex-Experience-CTF.ova` (VirtualBox format)
-- **Alternative**: `Nex-Experience-CTF.vmdk` (VMware format)
-- **Credentials**: Generated in `output/credentials.md` (local only)
+- **Primary**: `build/Nex-Experience-CTF.ova` (VirtualBox format)
+- **Alternative**: `build/Nex-Experience-CTF.vmdk` (VMware format)
 
 ---
 
@@ -37,20 +36,20 @@ sudo ./build.sh
 ### VirtualBox (Recommended)
 ```bash
 # Import and run
-VBoxManage import Nex-Experience-CTF.ova
+VBoxManage import build/Nex-Experience-CTF.ova
 # Start the VM and enjoy the challenges!
 ```
 
 ### VMware
 ```bash
 # Use the VMDK file
-vmware-player Nex-Experience-CTF.vmdk
+vmware-player build/Nex-Experience-CTF.vmdk
 ```
 
 ### QEMU
 ```bash
 # Direct boot from image
-qemu-system-x86_64 -m 2048 -hda Nex-Experience-CTF.img
+qemu-system-x86_64 -m 2048 -hda build/nex-experience-ctf.img
 ```
 
 ---
