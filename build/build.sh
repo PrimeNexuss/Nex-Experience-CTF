@@ -91,12 +91,30 @@ trap cleanup EXIT
 # ── Bootstrap base Debian 12 system ──────────────────────────
 info "Running debootstrap (Debian 12 Bookworm)..."
 info "This takes 5-10 minutes depending on your internet speed..."
-debootstrap \
-  --arch=amd64 \
-  --include=linux-image-amd64,grub-pc,locales,sudo,ca-certificates \
-  bookworm \
-  "$MNT" \
-  http://deb.debian.org/debian
+
+# Try multiple mirrors for reliability
+DEBOOTSTRAP_MIRRORS=(
+  "http://deb.debian.org/debian"
+  "http://ftp.us.debian.org/debian"
+  "http://mirror.debian.org/debian"
+)
+
+for mirror in "${DEBOOTSTRAP_MIRRORS[@]}"; do
+  info "Trying mirror: $mirror"
+  if debootstrap \
+    --arch=amd64 \
+    --variant=minbase \
+    --include=systemd,systemd-sysv,dbus,apt,coreutils,util-linux,procps \
+    bookworm \
+    "$MNT" \
+    "$mirror"; then
+    info "Bootstrap successful with mirror: $mirror"
+    break
+  else
+    warn "Bootstrap failed with mirror: $mirror"
+    rm -rf "$MNT"/*  # Clean partial bootstrap
+  fi
+done
 
 # ── Mount virtual filesystems for chroot ─────────────────────
 info "Mounting virtual filesystems..."
