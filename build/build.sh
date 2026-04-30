@@ -412,10 +412,10 @@ chmod +x "$MNT/tmp/ctf_setup.sh"
 # no network needed at VM runtime, everything guaranteed to be there.
 info "Running CTF setup inside chroot (needs internet on THIS machine)..."
 # Ensure web cover image from repo assets is present inside the chroot web root
-if [ -f "$(pwd)/assets/nex_experience.jpg" ]; then
+if [ -f "$(pwd)/../assets/nex_experience.jpg" ]; then
   info "Copying assets/nex_experience.jpg into chroot web root..."
   mkdir -p "$MNT/var/www/html"
-  cp "$(pwd)/assets/nex_experience.jpg" "$MNT/var/www/html/nex_experience.jpg" || error "Failed to copy nex_experience.jpg into chroot"
+  cp "$(pwd)/../assets/nex_experience.jpg" "$MNT/var/www/html/nex_experience.jpg" || error "Failed to copy nex_experience.jpg into chroot"
 else
   error "assets/nex_experience.jpg not found in repo; aborting build"
 fi
