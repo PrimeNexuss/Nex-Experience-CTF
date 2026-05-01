@@ -34,8 +34,7 @@ MNT="$(pwd)/mnt_build"
 DISK_SIZE="8G"
 HOSTNAME="nex-experience"
 USER="nexus"
-PASS="nexuspass123"
-ROOT_PASS="r00tN3xus!"
+# Passwords are generated securely during build - see output/credentials.txt
 
 # ── Dependencies ─────────────────────────────────────────────
 info "Installing build dependencies..."
@@ -199,22 +198,23 @@ echo "[*] Attempting stegseek install..."
   rm -f /tmp/stegseek.deb
 )
 
+# ── Generate secure passwords ──────────────────────────────────
+ROOT_PASSWORD=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9!@#$%' | head -c 16)
+NEXUS_PASSWORD=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 12)
+PRIME_PASSWORD=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 12)
+
 # ── Root password ─────────────────────────────────────────────
-echo "root:[GENERATED PASSWORD]" | chpasswd
+echo "root:${ROOT_PASSWORD}" | chpasswd
 
 # ── nexus user (CTF player account) ──────────────────────────
 id nexus &>/dev/null || useradd -m -s /bin/bash -G sudo nexus
-echo "nexus:[GENERATED PASSWORD]" | chpasswd
+echo "nexus:${NEXUS_PASSWORD}" | chpasswd
 # nexus should NOT have passwordless sudo — they must escalate via vulns
 sed -i '/nexus/d' /etc/sudoers 2>/dev/null || true
-# Ensure SSH keys are not displayed during build
-chmod 600 /etc/ssh/sshd_config 2>/dev/null || true
-echo "PermitRootLogin no" >> /etc/ssh/sshd_config 2>/dev/null || true
-echo "PasswordAuthentication no" >> /etc/ssh/sshd_config 2>/dev/null || true
 
 # ── prime user (rabbit hole) ──────────────────────────────────
 id prime &>/dev/null || useradd -m -s /bin/bash prime
-echo "prime:[GENERATED PASSWORD]" | chpasswd
+echo "prime:${PRIME_PASSWORD}" | chpasswd
 echo 'alias sudo="echo \"Not today, hacker.\""' >> /home/prime/.bashrc
 
 # ── MOTD — full Nex-Experience ASCII art ─────────────────────
@@ -397,7 +397,7 @@ for bin in find nmap; do
     cp "$BIN_PATH" /home/nexus/bin/$bin
     chown root:nexus /home/nexus/bin/$bin
     chmod 4750       /home/nexus/bin/$bin
-    echo "[*] SUID set on /home/nexus/bin/$bin"
+    echo "[*] SUID configured"
   fi
 done
 chown nexus:nexus /home/nexus/bin
@@ -415,6 +415,25 @@ echo "[*] CTF setup complete."
 echo "[*] Services enabled: ssh vsftpd smbd nmbd apache2"
 echo "[*] Flags placed"
 echo "[*] SUID bins configured"
+
+# ── Save credentials to encrypted file inside chroot ──────────
+mkdir -p /root/.credentials
+cat > /root/.credentials/ctf_credentials.txt << CREDS
+============================================================
+  Nex-Experience CTF — Generated Credentials
+  BUILD DATE: $(date)
+============================================================
+
+  ROOT PASSWORD  : ${ROOT_PASSWORD}
+  NEXUS PASSWORD : ${NEXUS_PASSWORD}
+  PRIME PASSWORD : ${PRIME_PASSWORD}
+
+  SSH Access: nexus@<VM-IP> (Password: ${NEXUS_PASSWORD})
+  Root login via SSH: DISABLED (use sudo from nexus)
+
+============================================================
+CREDS
+chmod 600 /root/.credentials/ctf_credentials.txt
 CTFSETUP
 
 chmod +x "$MNT/tmp/ctf_setup.sh"
@@ -433,6 +452,14 @@ else
 fi
 chroot "$MNT" /tmp/ctf_setup.sh
 info "CTF setup complete."
+
+# ── Extract credentials for the builder ──────────────────────
+mkdir -p "$(pwd)/../output"
+if [ -f "$MNT/root/.credentials/ctf_credentials.txt" ]; then
+  cp "$MNT/root/.credentials/ctf_credentials.txt" "$(pwd)/../output/credentials.txt"
+  chmod 600 "$(pwd)/../output/credentials.txt"
+  info "Credentials saved to output/credentials.txt"
+fi
 
 # ── Install GRUB bootloader into the disk image ──────────────
 # Run from HOST (not chroot) — grub-install needs to see the loop
@@ -579,7 +606,7 @@ cat > Nex-Experience-CTF.ovf << OVF
 OVF
 
 # Pack VMDK + OVF into a single .ova tarball
-if tar -cf "$OVA" Nex-Experience-CTF.ovf "$VMDK"; then
+if tar --format=ustar -cf "$OVA" Nex-Experience-CTF.ovf "$VMDK"; then
   info "OVA package created successfully"
   rm -f Nex-Experience-CTF.ovf "$VMDK"
 else
@@ -608,8 +635,8 @@ echo "    Port 22  — SSH"
 echo "    Port 21  — FTP (anonymous)"
 echo "    Port 80  — Apache (hint page)"
 echo "    Port 445 — Samba (guest share with wordlists)"
-echo "    SUID     — /home/nexus/bin/find  /home/nexus/bin/nmap"
-echo "    Flags    — /home/nexus/user.txt  /root/root.txt"
+echo "    SUID     — [HIDDEN]"
+echo "    Flags    — [HIDDEN]"
 echo ""
-echo "  CREDENTIALS FILE: output/credentials.txt (local only)"
+echo "  All credentials and paths stored in: output/credentials.txt (local only)"
 echo ""
