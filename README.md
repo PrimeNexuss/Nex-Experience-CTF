@@ -48,7 +48,7 @@ vmware-player build/Nex-Experience-CTF.vmdk
 
 ### QEMU
 ```bash
-# Direct boot from image
+# Direct boot from image (if you kept the .img file)
 qemu-system-x86_64 -m 2048 -hda build/nex-experience-ctf.img
 ```
 
@@ -72,8 +72,6 @@ Nex-Experience-CTF-Easy/
 ├── challenges/            # Challenge configurations
 ├── assets/               # Project assets and media
 ├── README.md             # This file
-├── contributing.md       # Contribution guidelines
-└── CODE_OF_CONDUCT.md    # Community guidelines
 ```
 
 ---

@@ -127,6 +127,7 @@ mount -t sysfs sysfs  "$MNT/sys"
 
 # ── Write /etc/fstab ─────────────────────────────────────────
 PART_UUID=$(blkid -s UUID -o value "$PART")
+[ -z "$PART_UUID" ] && error "Failed to get partition UUID for $PART"
 cat > "$MNT/etc/fstab" << FSTAB
 UUID=$PART_UUID  /  ext4  errors=remount-ro  0  1
 FSTAB
@@ -530,7 +531,7 @@ set menu_color_highlight=black/green
 
 menuentry ">>> Nex-Experience CTF <<<" {
   search --set=root --label nex-ctf-root
-  linux  /boot/${VMLINUZ_NAME} root=LABEL=nex-ctf-root ro quiet
+  linux  /boot/${VMLINUZ_NAME} root=UUID=${PART_UUID} ro quiet
   initrd /boot/${INITRD_NAME}
 }
 GRUBCFG
