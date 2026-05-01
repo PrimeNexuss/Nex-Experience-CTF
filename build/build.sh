@@ -200,11 +200,11 @@ echo "[*] Attempting stegseek install..."
 )
 
 # ── Root password ─────────────────────────────────────────────
-echo "root:r00tN3xus!" | chpasswd
+echo "root:[GENERATED PASSWORD]" | chpasswd
 
 # ── nexus user (CTF player account) ──────────────────────────
 id nexus &>/dev/null || useradd -m -s /bin/bash -G sudo nexus
-echo "nexus:nexuspass123" | chpasswd
+echo "nexus:[GENERATED PASSWORD]" | chpasswd
 # nexus should NOT have passwordless sudo — they must escalate via vulns
 sed -i '/nexus/d' /etc/sudoers 2>/dev/null || true
 # Ensure SSH keys are not displayed during build
@@ -214,7 +214,7 @@ echo "PasswordAuthentication no" >> /etc/ssh/sshd_config 2>/dev/null || true
 
 # ── prime user (rabbit hole) ──────────────────────────────────
 id prime &>/dev/null || useradd -m -s /bin/bash prime
-echo "prime:prime123" | chpasswd
+echo "prime:[GENERATED PASSWORD]" | chpasswd
 echo 'alias sudo="echo \"Not today, hacker.\""' >> /home/prime/.bashrc
 
 # ── MOTD — full Nex-Experience ASCII art ─────────────────────
@@ -413,7 +413,7 @@ systemctl enable ssh vsftpd smbd nmbd apache2
 
 echo "[*] CTF setup complete."
 echo "[*] Services enabled: ssh vsftpd smbd nmbd apache2"
-echo "[*] Flags placed: /home/nexus/user.txt  /root/root.txt"
+echo "[*] Flags placed"
 echo "[*] SUID bins configured"
 CTFSETUP
 
