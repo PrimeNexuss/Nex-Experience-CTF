@@ -519,11 +519,11 @@ cat > Nex-Experience-CTF.ovf << OVF
           xmlns:vssd="http://schemas.dmtf.org/wbem/wscim/1/cim-schema/2/CIM_VirtualSystemSettingData"
           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <References>
-    <File ovf:href="\${VMDK}" ovf:id="file1" ovf:size="\${VMDK_SIZE}"/>
+    <File ovf:href="${VMDK}" ovf:id="file1" ovf:size="${VMDK_SIZE}"/>
   </References>
   <DiskSection>
     <Info>Virtual disk information</Info>
-    <Disk ovf:capacity="\${VMDK_CAPACITY}" ovf:capacityAllocationUnits="byte"
+    <Disk ovf:capacity="${VMDK_CAPACITY}" ovf:capacityAllocationUnits="byte"
           ovf:diskId="vmdisk1" ovf:fileRef="file1"
           ovf:format="http://www.vmware.com/interfaces/specifications/vmdk.html#streamOptimized"/>
   </DiskSection>
