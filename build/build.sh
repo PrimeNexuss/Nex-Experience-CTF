@@ -468,7 +468,7 @@ info "Installing GRUB bootloader..."
 grub-install \
   --target=i386-pc \
   --boot-directory="$MNT/boot" \
-  --modules="normal part_msdos ext2 linux" \
+  --modules="normal part_msdos ext2 biosdisk linux search search_fs_uuid" \
   --recheck \
   "$LOOP"
 
@@ -488,20 +488,14 @@ info "Initrd : $INITRD_NAME"
 cat > "$MNT/boot/grub/grub.cfg" << GRUBCFG
 # Nex-Experience CTF — GRUB config
 set default=0
-set timeout=5
+set timeout=3
 
 set color_normal=green/black
 set color_highlight=black/green
 set menu_color_normal=green/black
 set menu_color_highlight=black/green
 
-menuentry "  " { true }
-menuentry "    ##############################################################" { true }
-menuentry "    ##        NEX-EXPERIENCE CTF  --  v1.0                     ##" { true }
-menuentry "    ##  Break the Code.  Capture the Flag.  Own the Matrix.    ##" { true }
-menuentry "    ##############################################################" { true }
-menuentry "  " { true }
-menuentry ">>> Boot Nex-Experience CTF <<<" {
+menuentry ">>> Nex-Experience CTF <<<" {
   linux  /boot/${VMLINUZ_NAME} root=LABEL=nex-ctf-root ro quiet
   initrd /boot/${INITRD_NAME}
 }
