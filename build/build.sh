@@ -98,6 +98,7 @@ DEBOOTSTRAP_MIRRORS=(
   "http://mirror.debian.org/debian"
 )
 
+BOOTSTRAP_OK=0
 for mirror in "${DEBOOTSTRAP_MIRRORS[@]}"; do
   info "Trying mirror: $mirror"
   if debootstrap \
@@ -108,12 +109,14 @@ for mirror in "${DEBOOTSTRAP_MIRRORS[@]}"; do
     "$MNT" \
     "$mirror"; then
     info "Bootstrap successful with mirror: $mirror"
+    BOOTSTRAP_OK=1
     break
   else
     warn "Bootstrap failed with mirror: $mirror"
     rm -rf "$MNT"/*  # Clean partial bootstrap
   fi
 done
+[ "$BOOTSTRAP_OK" -eq 0 ] && error "All debootstrap mirrors failed — check internet connection"
 
 # ── Mount virtual filesystems for chroot ─────────────────────
 info "Mounting virtual filesystems..."
@@ -158,6 +161,8 @@ cat > "$MNT/tmp/ctf_setup.sh" << 'CTFSETUP'
 # Runs directly inside debootstrap chroot on the BUILD machine
 export DEBIAN_FRONTEND=noninteractive
 set -e
+# Log all output for debugging
+exec > /tmp/ctf_setup.log 2>&1
 
 echo "[*] Updating apt..."
 apt-get update -qq
@@ -199,9 +204,17 @@ echo "[*] Attempting stegseek install..."
 )
 
 # ── Generate secure passwords ──────────────────────────────────
-ROOT_PASSWORD=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9!@#$%' | head -c 16)
-NEXUS_PASSWORD=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 12)
-PRIME_PASSWORD=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 12)
+ROOT_PASSWORD=$(cat /dev/urandom | tr -dc 'A-Za-z0-9!@#$%' | head -c 16)
+NEXUS_PASSWORD=$(cat /dev/urandom | tr -dc 'A-Za-z0-9' | head -c 12)
+PRIME_PASSWORD=$(cat /dev/urandom | tr -dc 'A-Za-z0-9' | head -c 12)
+# Ensure passwords are not empty
+[ -z "$ROOT_PASSWORD" ] && ROOT_PASSWORD="R00tN3xus!Fallback"
+[ -z "$NEXUS_PASSWORD" ] && NEXUS_PASSWORD="nexusFallback"
+[ -z "$PRIME_PASSWORD" ] && PRIME_PASSWORD="primeFallback"
+# Log passwords for HOST extraction (log is inside chroot)
+echo "ROOT_PASSWORD=${ROOT_PASSWORD}"
+echo "NEXUS_PASSWORD=${NEXUS_PASSWORD}"
+echo "PRIME_PASSWORD=${PRIME_PASSWORD}"
 
 # ── Root password ─────────────────────────────────────────────
 echo "root:${ROOT_PASSWORD}" | chpasswd
@@ -415,25 +428,6 @@ echo "[*] CTF setup complete."
 echo "[*] Services enabled: ssh vsftpd smbd nmbd apache2"
 echo "[*] Flags placed"
 echo "[*] SUID bins configured"
-
-# ── Save credentials to encrypted file inside chroot ──────────
-mkdir -p /root/.credentials
-cat > /root/.credentials/ctf_credentials.txt << CREDS
-============================================================
-  Nex-Experience CTF — Generated Credentials
-  BUILD DATE: $(date)
-============================================================
-
-  ROOT PASSWORD  : ${ROOT_PASSWORD}
-  NEXUS PASSWORD : ${NEXUS_PASSWORD}
-  PRIME PASSWORD : ${PRIME_PASSWORD}
-
-  SSH Access: nexus@<VM-IP> (Password: ${NEXUS_PASSWORD})
-  Root login via SSH: DISABLED (use sudo from nexus)
-
-============================================================
-CREDS
-chmod 600 /root/.credentials/ctf_credentials.txt
 CTFSETUP
 
 chmod +x "$MNT/tmp/ctf_setup.sh"
@@ -452,6 +446,30 @@ else
 fi
 chroot "$MNT" /tmp/ctf_setup.sh
 info "CTF setup complete."
+
+# ── Extract generated passwords from chroot log ──────────────
+ROOT_PASSWORD=$(grep '^ROOT_PASSWORD=' "$MNT/tmp/ctf_setup.log" 2>/dev/null | tail -1 | cut -d= -f2 || true)
+NEXUS_PASSWORD=$(grep '^NEXUS_PASSWORD=' "$MNT/tmp/ctf_setup.log" 2>/dev/null | tail -1 | cut -d= -f2 || true)
+PRIME_PASSWORD=$(grep '^PRIME_PASSWORD=' "$MNT/tmp/ctf_setup.log" 2>/dev/null | tail -1 | cut -d= -f2 || true)
+
+# ── Save credentials file inside the VM ──────────────────────
+mkdir -p "$MNT/root/.credentials"
+cat > "$MNT/root/.credentials/ctf_credentials.txt" << CREDS
+============================================================
+  Nex-Experience CTF — Generated Credentials
+  BUILD DATE: $(date)
+============================================================
+
+  ROOT PASSWORD  : ${ROOT_PASSWORD}
+  NEXUS PASSWORD : ${NEXUS_PASSWORD}
+  PRIME PASSWORD : ${PRIME_PASSWORD}
+
+  SSH Access: nexus@<VM-IP> (Password: ${NEXUS_PASSWORD})
+  Root login via SSH: DISABLED (use sudo from nexus)
+
+============================================================
+CREDS
+chmod 600 "$MNT/root/.credentials/ctf_credentials.txt"
 
 # ── Extract credentials for the builder ──────────────────────
 mkdir -p "$(pwd)/../output"
@@ -496,6 +514,7 @@ set menu_color_normal=green/black
 set menu_color_highlight=black/green
 
 menuentry ">>> Nex-Experience CTF <<<" {
+  search --set=root --label nex-ctf-root
   linux  /boot/${VMLINUZ_NAME} root=LABEL=nex-ctf-root ro quiet
   initrd /boot/${INITRD_NAME}
 }
@@ -517,7 +536,7 @@ trap - EXIT   # Disable the trap since we already cleaned up
 # ── Convert raw image to VMDK for VirtualBox ─────────────────
 info "Converting raw image to VMDK..."
 VMDK="Nex-Experience-CTF.vmdk"
-if qemu-img convert -f raw -O vmdk "$IMG" "$VMDK"; then
+if qemu-img convert -f raw -O vmdk -o subformat=streamOptimized "$IMG" "$VMDK"; then
   info "VMDK conversion successful"
   rm -f "$IMG"
 else
