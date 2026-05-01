@@ -147,7 +147,7 @@ fi
 # ── Locale ───────────────────────────────────────────────────
 echo "en_US.UTF-8 UTF-8" > "$MNT/etc/locale.gen"
 chroot "$MNT" locale-gen
-echo 'LANG=en_US.UTF-8' > "$MNT/etc/default/locale'
+echo 'LANG=en_US.UTF-8' > "$MNT/etc/default/locale"
 
 # ── sources.list ─────────────────────────────────────────────
 cat > "$MNT/etc/apt/sources.list" << SOURCES
@@ -266,13 +266,14 @@ anonymous_enable=YES
 local_enable=YES
 write_enable=NO
 anon_upload_enable=NO
+anon_root=/srv/ftp/pub
 dirmessage_enable=YES
 xferlog_enable=YES
 connect_from_port_20=YES
 hide_ids=YES
 VSFTPD
-mkdir -p /var/ftp/pub
-echo "Nothing here... or is there?" > /var/ftp/pub/readme.txt
+mkdir -p /srv/ftp/pub
+echo "Nothing here... or is there?" > /srv/ftp/pub/readme.txt
 
 # ── Samba — guest share with wordlists ───────────────────────
 mkdir -p /srv/smb/share
@@ -427,8 +428,10 @@ sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/ssh
 sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
 echo "AllowUsers nexus prime" >> /etc/ssh/sshd_config
 
-# ── Enable all services ───────────────────────────────────────
-systemctl enable ssh vsftpd smbd nmbd apache2
+# ── Enable all services (systemctl may not work in chroot, use direct symlinks) ──
+for svc in ssh vsftpd smbd nmbd apache2; do
+  ln -sf /lib/systemd/system/${svc}.service /etc/systemd/system/multi-user.target.wants/${svc}.service 2>/dev/null || true
+done
 
 echo "[*] CTF setup complete."
 echo "[*] Services enabled: ssh vsftpd smbd nmbd apache2"
@@ -437,7 +440,9 @@ echo "[*] SUID bins configured"
 
 # ── Regenerate initramfs (kernel was installed before /proc was mounted) ──
 echo "[*] Regenerating initramfs..."
-update-initramfs -c -k all 2>/dev/null || update-initramfs -u -k all 2>/dev/null || true
+if ! update-initramfs -c -k all 2>&1 && ! update-initramfs -u -k all 2>&1; then
+  echo "[!] WARNING: initramfs regeneration failed - VM may not boot"
+fi
 CTFSETUP
 
 chmod +x "$MNT/tmp/ctf_setup.sh"
@@ -539,8 +544,8 @@ umount "$MNT/dev/pts" 2>/dev/null || true
 umount "$MNT/dev"     2>/dev/null || true
 umount "$MNT/proc"    2>/dev/null || true
 umount "$MNT/sys"     2>/dev/null || true
-umount "$MNT"
-losetup -d "$LOOP"
+umount -lf "$MNT" 2>/dev/null || true
+losetup -d "$LOOP" 2>/dev/null || true
 trap - EXIT   # Disable the trap since we already cleaned up
 
 # ── Convert raw image to VMDK for VirtualBox ─────────────────
