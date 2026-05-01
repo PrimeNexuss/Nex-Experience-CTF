@@ -523,7 +523,7 @@ cat > Nex-Experience-CTF.ovf << OVF
   </References>
   <DiskSection>
     <Info>Virtual disk information</Info>
-    <Disk ovf:capacity="${VMDK_CAPACITY}" ovf:capacityAllocationUnits="byte"
+    <Disk ovf:capacity="${VMDK_CAPACITY}" ovf:capacityAllocationUnits="byte * 2^0"
           ovf:diskId="vmdisk1" ovf:fileRef="file1"
           ovf:format="http://www.vmware.com/interfaces/specifications/vmdk.html#streamOptimized"/>
   </DiskSection>
@@ -548,10 +548,11 @@ cat > Nex-Experience-CTF.ovf << OVF
         <rasd:VirtualQuantity>1</rasd:VirtualQuantity>
       </Item>
       <Item>
-        <rasd:Caption>1024 MB RAM</rasd:Caption>
+        <rasd:Caption>2048 MB RAM</rasd:Caption>
         <rasd:InstanceID>2</rasd:InstanceID>
         <rasd:ResourceType>4</rasd:ResourceType>
-        <rasd:VirtualQuantity>1024</rasd:VirtualQuantity>
+        <rasd:AllocationUnits>MegaBytes</rasd:AllocationUnits>
+        <rasd:VirtualQuantity>2048</rasd:VirtualQuantity>
       </Item>
       <Item>
         <rasd:Caption>SATA Controller</rasd:Caption>
