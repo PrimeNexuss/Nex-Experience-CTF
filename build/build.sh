@@ -414,7 +414,7 @@ systemctl enable ssh vsftpd smbd nmbd apache2
 echo "[*] CTF setup complete."
 echo "[*] Services enabled: ssh vsftpd smbd nmbd apache2"
 echo "[*] Flags placed: /home/nexus/user.txt  /root/root.txt"
-echo "[*] SUID bins: /home/nexus/bin/find  /home/nexus/bin/nmap"
+echo "[*] SUID bins configured"
 CTFSETUP
 
 chmod +x "$MNT/tmp/ctf_setup.sh"
