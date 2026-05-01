@@ -207,6 +207,10 @@ id nexus &>/dev/null || useradd -m -s /bin/bash -G sudo nexus
 echo "nexus:nexuspass123" | chpasswd
 # nexus should NOT have passwordless sudo — they must escalate via vulns
 sed -i '/nexus/d' /etc/sudoers 2>/dev/null || true
+# Ensure SSH keys are not displayed during build
+chmod 600 /etc/ssh/sshd_config 2>/dev/null || true
+echo "PermitRootLogin no" >> /etc/ssh/sshd_config 2>/dev/null || true
+echo "PasswordAuthentication no" >> /etc/ssh/sshd_config 2>/dev/null || true
 
 # ── prime user (rabbit hole) ──────────────────────────────────
 id prime &>/dev/null || useradd -m -s /bin/bash prime
