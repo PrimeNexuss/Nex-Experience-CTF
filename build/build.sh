@@ -138,10 +138,16 @@ cat > "$MNT/etc/hosts" << HOSTS
 127.0.1.1   $HOSTNAME
 HOSTS
 
+# ── Ensure DNS works inside chroot ──────────────────────────
+if [ ! -f "$MNT/etc/resolv.conf" ] || [ ! -s "$MNT/etc/resolv.conf" ]; then
+  cp --remove-destination /etc/resolv.conf "$MNT/etc/resolv.conf" 2>/dev/null || \
+    echo "nameserver 8.8.8.8" > "$MNT/etc/resolv.conf"
+fi
+
 # ── Locale ───────────────────────────────────────────────────
 echo "en_US.UTF-8 UTF-8" > "$MNT/etc/locale.gen"
 chroot "$MNT" locale-gen
-echo 'LANG=en_US.UTF-8' > "$MNT/etc/default/locale"
+echo 'LANG=en_US.UTF-8' > "$MNT/etc/default/locale'
 
 # ── sources.list ─────────────────────────────────────────────
 cat > "$MNT/etc/apt/sources.list" << SOURCES
@@ -428,6 +434,10 @@ echo "[*] CTF setup complete."
 echo "[*] Services enabled: ssh vsftpd smbd nmbd apache2"
 echo "[*] Flags placed"
 echo "[*] SUID bins configured"
+
+# ── Regenerate initramfs (kernel was installed before /proc was mounted) ──
+echo "[*] Regenerating initramfs..."
+update-initramfs -c -k all 2>/dev/null || update-initramfs -u -k all 2>/dev/null || true
 CTFSETUP
 
 chmod +x "$MNT/tmp/ctf_setup.sh"
@@ -486,7 +496,7 @@ info "Installing GRUB bootloader..."
 grub-install \
   --target=i386-pc \
   --boot-directory="$MNT/boot" \
-  --modules="normal part_msdos ext2 biosdisk linux search search_fs_uuid" \
+  --modules="normal part_msdos ext2 biosdisk linux search search_fs_uuid search_label" \
   --recheck \
   "$LOOP"
 
