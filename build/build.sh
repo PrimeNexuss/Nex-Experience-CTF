@@ -34,7 +34,12 @@ MNT="$(pwd)/mnt_build"
 DISK_SIZE="8G"
 HOSTNAME="nex-experience"
 USER="nexus"
-# Passwords are generated securely during build - see output/credentials.txt
+
+# ── Custom Credentials (from credentials.md) ───────────────────────
+# These will be used instead of randomly generated passwords
+ROOT_PASS="r00tN3xus!"
+NEXUS_PASS="nexuspass123"
+PRIME_PASS="maint123"
 
 # ── Dependencies ─────────────────────────────────────────────
 info "Installing build dependencies..."
@@ -162,7 +167,7 @@ SOURCES
 # no network dependency at VM runtime. Everything baked in right now.
 info "Writing CTF setup script into chroot..."
 
-cat > "$MNT/tmp/ctf_setup.sh" << 'CTFSETUP'
+cat > "$MNT/tmp/ctf_setup.sh" << CTFSETUP
 #!/bin/bash
 # Nex-Experience CTF — full system setup
 # Runs directly inside debootstrap chroot on the BUILD machine
@@ -170,6 +175,11 @@ export DEBIAN_FRONTEND=noninteractive
 set -e
 # Log all output for debugging
 exec > /tmp/ctf_setup.log 2>&1
+
+# Import credentials from HOST environment
+export ROOT_PASS="${ROOT_PASS}"
+export NEXUS_PASS="${NEXUS_PASS}"
+export PRIME_PASS="${PRIME_PASS}"
 
 echo "[*] Updating apt..."
 apt-get update -qq
@@ -210,14 +220,10 @@ echo "[*] Attempting stegseek install..."
   rm -f /tmp/stegseek.deb
 )
 
-# ── Generate secure passwords ──────────────────────────────────
-ROOT_PASSWORD=$(cat /dev/urandom | tr -dc 'A-Za-z0-9!@#$%' | head -c 16)
-NEXUS_PASSWORD=$(cat /dev/urandom | tr -dc 'A-Za-z0-9' | head -c 12)
-PRIME_PASSWORD=$(cat /dev/urandom | tr -dc 'A-Za-z0-9' | head -c 12)
-# Ensure passwords are not empty
-[ -z "$ROOT_PASSWORD" ] && ROOT_PASSWORD="R00tN3xus!Fallback"
-[ -z "$NEXUS_PASSWORD" ] && NEXUS_PASSWORD="nexusFallback"
-[ -z "$PRIME_PASSWORD" ] && PRIME_PASSWORD="primeFallback"
+# ── Use predefined credentials from config section ─────────────────
+ROOT_PASSWORD="${ROOT_PASS}"
+NEXUS_PASSWORD="${NEXUS_PASS}"
+PRIME_PASSWORD="${PRIME_PASS}"
 # Log passwords for HOST extraction (log is inside chroot)
 echo "ROOT_PASSWORD=${ROOT_PASSWORD}"
 echo "NEXUS_PASSWORD=${NEXUS_PASSWORD}"
@@ -460,13 +466,15 @@ if [ -f "$(pwd)/../assets/nex_experience.jpg" ]; then
 else
   error "assets/nex_experience.jpg not found in repo; aborting build"
 fi
+# Export credentials for chroot access
+export ROOT_PASS NEXUS_PASS PRIME_PASS
 chroot "$MNT" /tmp/ctf_setup.sh
 info "CTF setup complete."
 
-# ── Extract generated passwords from chroot log ──────────────
-ROOT_PASSWORD=$(grep '^ROOT_PASSWORD=' "$MNT/tmp/ctf_setup.log" 2>/dev/null | tail -1 | cut -d= -f2 || true)
-NEXUS_PASSWORD=$(grep '^NEXUS_PASSWORD=' "$MNT/tmp/ctf_setup.log" 2>/dev/null | tail -1 | cut -d= -f2 || true)
-PRIME_PASSWORD=$(grep '^PRIME_PASSWORD=' "$MNT/tmp/ctf_setup.log" 2>/dev/null | tail -1 | cut -d= -f2 || true)
+# ── Use predefined credentials from config section ──────────────
+ROOT_PASSWORD="$ROOT_PASS"
+NEXUS_PASSWORD="$NEXUS_PASS"
+PRIME_PASSWORD="$PRIME_PASS"
 
 # ── Save credentials file inside the VM ──────────────────────
 mkdir -p "$MNT/root/.credentials"
