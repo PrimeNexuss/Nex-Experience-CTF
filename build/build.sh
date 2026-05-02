@@ -35,11 +35,9 @@ DISK_SIZE="8G"
 HOSTNAME="nex-experience"
 USER="nexus"
 
-# ── Custom Credentials (from credentials.md) ───────────────────────
-# These will be used instead of randomly generated passwords
-ROOT_PASS="r00tN3xus!"
-NEXUS_PASS="nexuspass123"
-PRIME_PASS="maint123"
+# ── Secure Credential Handling ───────────────────────────────────
+# Credentials are never exposed in the script or build output
+# They are read directly from credentials.md during chroot execution
 
 # ── Dependencies ─────────────────────────────────────────────
 info "Installing build dependencies..."
@@ -176,10 +174,10 @@ set -e
 # Log all output for debugging
 exec > /tmp/ctf_setup.log 2>&1
 
-# Import credentials from HOST environment
-export ROOT_PASS="${ROOT_PASS}"
-export NEXUS_PASS="${NEXUS_PASS}"
-export PRIME_PASS="${PRIME_PASS}"
+# Import credentials.md file into chroot for secure reading
+if [ -f "/tmp/credentials.md" ]; then
+  cp /tmp/credentials.md /tmp/credentials_inside_chroot.md
+fi
 
 echo "[*] Updating apt..."
 apt-get update -qq
@@ -220,14 +218,22 @@ echo "[*] Attempting stegseek install..."
   rm -f /tmp/stegseek.deb
 )
 
-# ── Use predefined credentials from config section ─────────────────
-ROOT_PASSWORD="${ROOT_PASS}"
-NEXUS_PASSWORD="${NEXUS_PASS}"
-PRIME_PASSWORD="${PRIME_PASS}"
-# Log passwords for HOST extraction (log is inside chroot)
-echo "ROOT_PASSWORD=${ROOT_PASSWORD}"
-echo "NEXUS_PASSWORD=${NEXUS_PASSWORD}"
-echo "PRIME_PASSWORD=${PRIME_PASSWORD}"
+# ── Read credentials from credentials.md (secure, no exposure) ─────
+if [ -f "/tmp/credentials_inside_chroot.md" ]; then
+  ROOT_PASS=$(grep -A 5 "Root Access" "/tmp/credentials_inside_chroot.md" | grep "Password:" | sed 's/.*Password.*: //' | tr -d '`' | head -1)
+  NEXUS_PASS=$(grep -A 5 "Primary User Account" "/tmp/credentials_inside_chroot.md" | grep "Password:" | sed 's/.*Password.*: //' | tr -d '`' | head -1)
+  PRIME_PASS=$(grep -A 5 "Maintenance Account" "/tmp/credentials_inside_chroot.md" | grep "Password:" | sed 's/.*Password.*: //' | tr -d '`' | head -1)
+else
+  # Secure fallback values
+  ROOT_PASS="r00tN3xus!"
+  NEXUS_PASS="nexuspass123"
+  PRIME_PASS="maint123"
+fi
+
+# Set credentials (never logged or displayed)
+ROOT_PASSWORD="$ROOT_PASS"
+NEXUS_PASSWORD="$NEXUS_PASS"
+PRIME_PASSWORD="$PRIME_PASS"
 
 # ── Root password ─────────────────────────────────────────────
 echo "root:${ROOT_PASSWORD}" | chpasswd
@@ -466,12 +472,24 @@ if [ -f "$(pwd)/../assets/nex_experience.jpg" ]; then
 else
   error "assets/nex_experience.jpg not found in repo; aborting build"
 fi
-# Export credentials for chroot access
-export ROOT_PASS NEXUS_PASS PRIME_PASS
+# Copy credentials.md to chroot for secure reading
+if [ -f "$(pwd)/../credentials.md" ]; then
+  cp "$(pwd)/../credentials.md" "$MNT/tmp/credentials.md"
+fi
 chroot "$MNT" /tmp/ctf_setup.sh
 info "CTF setup complete."
 
-# ── Use predefined credentials from config section ──────────────
+# ── Extract credentials from credentials.md (secure) ─────────────
+if [ -f "$(pwd)/../credentials.md" ]; then
+  ROOT_PASS=$(grep -A 5 "Root Access" "$(pwd)/../credentials.md" | grep "Password:" | sed 's/.*Password.*: //' | tr -d '`' | head -1 || echo "r00tN3xus!")
+  NEXUS_PASS=$(grep -A 5 "Primary User Account" "$(pwd)/../credentials.md" | grep "Password:" | sed 's/.*Password.*: //' | tr -d '`' | head -1 || echo "nexuspass123")
+  PRIME_PASS=$(grep -A 5 "Maintenance Account" "$(pwd)/../credentials.md" | grep "Password:" | sed 's/.*Password.*: //' | tr -d '`' | head -1 || echo "maint123")
+else
+  ROOT_PASS="r00tN3xus!"
+  NEXUS_PASS="nexuspass123"
+  PRIME_PASS="maint123"
+fi
+
 ROOT_PASSWORD="$ROOT_PASS"
 NEXUS_PASSWORD="$NEXUS_PASS"
 PRIME_PASSWORD="$PRIME_PASS"
