@@ -46,9 +46,22 @@ apt-get install -y \
   debootstrap qemu-utils parted kpartx \
   dosfstools grub-pc-bin grub-efi-amd64-bin
 
+# ── Clean up any previous failed build ────────────────────────
+info "Cleaning up previous build artifacts..."
+# Unmount all nested mounts under $MNT (reverse order, deepest first)
+if mountpoint -q "$MNT" 2>/dev/null; then
+  for mp in $(mount | grep "$MNT" | awk '{print $3}' | sort -r); do
+    umount -lf "$mp" 2>/dev/null || true
+  done
+fi
+umount -lf "$MNT" 2>/dev/null || true
+losetup -D 2>/dev/null || true  # Detach any stale loop devices
+sleep 1
+rm -rf "$MNT"
+rm -f "$IMG"
+
 # ── Create raw disk image ─────────────────────────────────────
 info "Creating ${DISK_SIZE} raw disk image..."
-rm -f "$IMG"
 qemu-img create -f raw "$IMG" "$DISK_SIZE"
 
 # ── Partition the image ───────────────────────────────────────
@@ -142,11 +155,38 @@ cat > "$MNT/etc/hosts" << HOSTS
 127.0.1.1   $HOSTNAME
 HOSTS
 
-# ── Ensure DNS works inside chroot ──────────────────────────
-if [ ! -f "$MNT/etc/resolv.conf" ] || [ ! -s "$MNT/etc/resolv.conf" ]; then
-  cp --remove-destination /etc/resolv.conf "$MNT/etc/resolv.conf" 2>/dev/null || \
-    echo "nameserver 8.8.8.8" > "$MNT/etc/resolv.conf"
+# ── Network — DHCP on first ethernet interface ────────────────
+cat > "$MNT/etc/network/interfaces" << NET
+# This file describes the network interfaces available on your system
+# and how to activate them. For more information, see interfaces(5).
+
+source /etc/network/interfaces.d/*
+
+# The loopback network interface
+auto lo
+iface lo inet loopback
+
+# The primary network interface (DHCP — VirtualBox NAT/Host-Only)
+# Debian 12 uses predictable names: enp0s3 in VirtualBox
+# Also keep eth0 as fallback for older kernels
+allow-hotplug enp0s3
+iface enp0s3 inet dhcp
+
+allow-hotplug eth0
+iface eth0 inet dhcp
+NET
+mkdir -p "$MNT/etc/network/interfaces.d"
+
+# ── Ensure DNS works inside chroot and at VM runtime ──────────
+# Prevent systemd-resolved from overwriting resolv.conf at boot
+if [ -L "$MNT/etc/resolv.conf" ]; then
+  rm -f "$MNT/etc/resolv.conf"
 fi
+echo "nameserver 8.8.8.8" > "$MNT/etc/resolv.conf"
+echo "nameserver 8.8.4.4" >> "$MNT/etc/resolv.conf"
+# Disable systemd-resolved so it doesn't overwrite resolv.conf at boot
+chroot "$MNT" bash -c "systemctl disable systemd-resolved 2>/dev/null || true"
+rm -f "$MNT/etc/systemd/system/multi-user.target.wants/systemd-resolved.service" 2>/dev/null || true
 
 # ── Locale ───────────────────────────────────────────────────
 echo "en_US.UTF-8 UTF-8" > "$MNT/etc/locale.gen"
@@ -165,7 +205,19 @@ SOURCES
 # no network dependency at VM runtime. Everything baked in right now.
 info "Writing CTF setup script into chroot..."
 
-cat > "$MNT/tmp/ctf_setup.sh" << CTFSETUP
+# Extract credentials from credentials.md on HOST side before writing chroot script
+if [ -f "$(pwd)/../credentials.md" ]; then
+  _ROOT_PASS=$(grep -A 5 'Root Access' "$(pwd)/../credentials.md" | grep 'Password' | sed "s/.*Password.*: //" | tr -d '`' | head -1)
+  _NEXUS_PASS=$(grep -A 5 'Primary User Account' "$(pwd)/../credentials.md" | grep 'Password' | sed "s/.*Password.*: //" | tr -d '`' | head -1)
+  _PRIME_PASS=$(grep -A 5 'Maintenance Account' "$(pwd)/../credentials.md" | grep 'Password' | sed "s/.*Password.*: //" | tr -d '`' | head -1)
+  # Root password in credentials.md is "Disabled" — use fallback
+  case "$_ROOT_PASS" in Disabled*|disabled*|"") _ROOT_PASS="" ;; esac
+fi
+[ -z "$_ROOT_PASS" ]   && _ROOT_PASS="r00tN3xus!"
+[ -z "$_NEXUS_PASS" ] && _NEXUS_PASS="nexuspass123"
+[ -z "$_PRIME_PASS" ] && _PRIME_PASS="maint123"
+
+cat > "$MNT/tmp/ctf_setup.sh" << 'CTFSETUP'
 #!/bin/bash
 # Nex-Experience CTF — full system setup
 # Runs directly inside debootstrap chroot on the BUILD machine
@@ -174,16 +226,14 @@ set -e
 # Log all output for debugging
 exec > /tmp/ctf_setup.log 2>&1
 
-# Import credentials.md file into chroot for secure reading
-if [ -f "/tmp/credentials.md" ]; then
-  cp /tmp/credentials.md /tmp/credentials_inside_chroot.md
-fi
-
 echo "[*] Updating apt..."
 apt-get update -qq
 
 echo "[*] Installing CTF services and tools..."
 apt-get install -y \
+  isc-dhcp-client \
+  ifupdown \
+  dbus \
   openssh-server \
   vsftpd \
   samba \
@@ -218,22 +268,10 @@ echo "[*] Attempting stegseek install..."
   rm -f /tmp/stegseek.deb
 )
 
-# ── Read credentials from credentials.md (secure, no exposure) ─────
-if [ -f "/tmp/credentials_inside_chroot.md" ]; then
-  ROOT_PASS=$(grep -A 5 "Root Access" "/tmp/credentials_inside_chroot.md" | grep "Password:" | sed 's/.*Password.*: //' | tr -d '`' | head -1)
-  NEXUS_PASS=$(grep -A 5 "Primary User Account" "/tmp/credentials_inside_chroot.md" | grep "Password:" | sed 's/.*Password.*: //' | tr -d '`' | head -1)
-  PRIME_PASS=$(grep -A 5 "Maintenance Account" "/tmp/credentials_inside_chroot.md" | grep "Password:" | sed 's/.*Password.*: //' | tr -d '`' | head -1)
-else
-  # Secure fallback values
-  ROOT_PASS="r00tN3xus!"
-  NEXUS_PASS="nexuspass123"
-  PRIME_PASS="maint123"
-fi
-
-# Set credentials (never logged or displayed)
-ROOT_PASSWORD="$ROOT_PASS"
-NEXUS_PASSWORD="$NEXUS_PASS"
-PRIME_PASSWORD="$PRIME_PASS"
+# ── Credentials (injected from HOST, never displayed) ────────────
+ROOT_PASSWORD="__ROOT_PASS__"
+NEXUS_PASSWORD="__NEXUS_PASS__"
+PRIME_PASSWORD="__PRIME_PASS__"
 
 # ── Root password ─────────────────────────────────────────────
 echo "root:${ROOT_PASSWORD}" | chpasswd
@@ -266,10 +304,60 @@ cat > /etc/motd << 'MOTD'
     ║                                                                                               ║
     ║               "Free your mind. The answer is right in front of you."                          ║
     ║                                                                                               ║
-    ║   Hint: Multiple services are running. Enumerate everything. Trust nothing.                   ║
+    ║                                                                               ║
     ╚═══════════════════════════════════════════════════════════════════════════════════════════════╝
 
 MOTD
+
+# ── Show IP address at login prompt (before authentication) ────
+# Create a script that updates /etc/issue with the current IP
+cat > /usr/local/bin/update-issue-ip.sh << 'ISSUEIP'
+#!/bin/bash
+# Wait for network interface to come up and get an IP
+for i in $(seq 1 30); do
+  _IP=$(ip -4 addr show scope global 2>/dev/null | grep inet | awk '{print $2}' | head -1 | cut -d/ -f1)
+  [ -n "$_IP" ] && break
+  sleep 2
+done
+
+# Rebuild /etc/issue with IP
+cat > /etc/issue << ISSUE
+Nex-Experience CTF
+
+  ╔══════════════════════════════════════════════════╗
+  ║  VM IP Address: ${_IP:-NOT YET ASSIGNED}
+  ╚══════════════════════════════════════════════════╝
+
+ISSUE
+ISSUEIP
+chmod +x /usr/local/bin/update-issue-ip.sh
+
+# Create systemd service to run the script at boot after network is up
+cat > /etc/systemd/system/update-issue-ip.service << 'SVCSVC'
+[Unit]
+Description=Update /etc/issue with current IP address
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/update-issue-ip.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+SVCSVC
+ln -sf /etc/systemd/system/update-issue-ip.service /etc/systemd/system/multi-user.target.wants/update-issue-ip.service
+
+# Set initial /etc/issue (shown before IP is assigned)
+cat > /etc/issue << 'ISSUE0'
+Nex-Experience CTF
+
+  ╔══════════════════════════════════════════════════╗
+  ║  VM IP Address: WAITING FOR NETWORK...
+  ╚══════════════════════════════════════════════════╝
+
+ISSUE0
 
 # ── vsftpd — anonymous FTP rabbit hole ───────────────────────
 cat > /etc/vsftpd.conf << 'VSFTPD'
@@ -389,7 +477,7 @@ cat > /home/nexus/user.txt << 'USERFLAG'
     ║                                                                  ║
     ║      "The matrix is everywhere. It is all around us."            ║
     ║                                                                  ║
-    ║         Keep up the same energy finding root..               ║
+    ║         Keep up the same energy finding root..                   ║
     ║                                                                  ║
     ╚══════════════════════════════════════════════════════════════════╝
 
@@ -446,6 +534,14 @@ for svc in ssh vsftpd smbd nmbd apache2; do
   ln -sf /lib/systemd/system/${svc}.service /etc/systemd/system/multi-user.target.wants/${svc}.service 2>/dev/null || true
 done
 
+# ── Generate SSH host keys (sshd won't start without them) ──────
+ssh-keygen -A
+
+# ── Generate machine-id (systemd requires this) ────────────────
+rm -f /etc/machine-id /var/lib/dbus/machine-id
+dbus-uuidgen > /etc/machine-id 2>/dev/null || true
+cp /etc/machine-id /var/lib/dbus/machine-id 2>/dev/null || true
+
 echo "[*] CTF setup complete."
 echo "[*] Services enabled: ssh vsftpd smbd nmbd apache2"
 echo "[*] Flags placed"
@@ -472,27 +568,17 @@ if [ -f "$(pwd)/../assets/nex_experience.jpg" ]; then
 else
   error "assets/nex_experience.jpg not found in repo; aborting build"
 fi
-# Copy credentials.md to chroot for secure reading
-if [ -f "$(pwd)/../credentials.md" ]; then
-  cp "$(pwd)/../credentials.md" "$MNT/tmp/credentials.md"
-fi
+# Inject credentials into chroot script (placeholders replaced with actual values)
+sed -i "s|__ROOT_PASS__|$_ROOT_PASS|g" "$MNT/tmp/ctf_setup.sh"
+sed -i "s|__NEXUS_PASS__|$_NEXUS_PASS|g" "$MNT/tmp/ctf_setup.sh"
+sed -i "s|__PRIME_PASS__|$_PRIME_PASS|g" "$MNT/tmp/ctf_setup.sh"
 chroot "$MNT" /tmp/ctf_setup.sh
 info "CTF setup complete."
 
-# ── Extract credentials from credentials.md (secure) ─────────────
-if [ -f "$(pwd)/../credentials.md" ]; then
-  ROOT_PASS=$(grep -A 5 "Root Access" "$(pwd)/../credentials.md" | grep "Password:" | sed 's/.*Password.*: //' | tr -d '`' | head -1 || echo "r00tN3xus!")
-  NEXUS_PASS=$(grep -A 5 "Primary User Account" "$(pwd)/../credentials.md" | grep "Password:" | sed 's/.*Password.*: //' | tr -d '`' | head -1 || echo "nexuspass123")
-  PRIME_PASS=$(grep -A 5 "Maintenance Account" "$(pwd)/../credentials.md" | grep "Password:" | sed 's/.*Password.*: //' | tr -d '`' | head -1 || echo "maint123")
-else
-  ROOT_PASS="r00tN3xus!"
-  NEXUS_PASS="nexuspass123"
-  PRIME_PASS="maint123"
-fi
-
-ROOT_PASSWORD="$ROOT_PASS"
-NEXUS_PASSWORD="$NEXUS_PASS"
-PRIME_PASSWORD="$PRIME_PASS"
+# ── Use credentials extracted earlier from credentials.md ──────────
+ROOT_PASSWORD="$_ROOT_PASS"
+NEXUS_PASSWORD="$_NEXUS_PASS"
+PRIME_PASSWORD="$_PRIME_PASS"
 
 # ── Save credentials file inside the VM ──────────────────────
 mkdir -p "$MNT/root/.credentials"
@@ -557,13 +643,18 @@ set menu_color_highlight=black/green
 
 menuentry ">>> Nex-Experience CTF <<<" {
   search --set=root --label nex-ctf-root
-  linux  /boot/${VMLINUZ_NAME} root=UUID=${PART_UUID} ro quiet
+  linux  /boot/${VMLINUZ_NAME} root=UUID=${PART_UUID} ro quiet net.ifnames=0
   initrd /boot/${INITRD_NAME}
 }
 GRUBCFG
 
 # ── Clean up chroot temp file ─────────────────────────────────
 rm -f "$MNT/tmp/ctf_setup.sh"
+
+# ── Preserve chroot log before unmounting ────────────────────
+if [ -f "$MNT/tmp/ctf_setup.log" ]; then
+  cp "$MNT/tmp/ctf_setup.log" "$(pwd)/../output/ctf_setup.log" 2>/dev/null || true
+fi
 
 # ── Unmount ───────────────────────────────────────────────────
 info "Unmounting..."
