@@ -206,7 +206,9 @@ cat > "$MNT/tmp/ctf_setup.sh" << 'CTFSETUP'
 # Nex-Experience CTF — full system setup
 # Runs directly inside debootstrap chroot on the BUILD machine
 export DEBIAN_FRONTEND=noninteractive
-set -e
+# Do NOT use set -e — many commands return non-zero in chroot
+# (systemctl, sed, update-initramfs) and we don't want to abort on them
+set +e
 # Log all output for debugging
 exec > /tmp/ctf_setup.log 2>&1
 
@@ -215,6 +217,8 @@ apt-get update -qq
 
 echo "[*] Installing CTF services and tools..."
 apt-get install -y \
+  isc-dhcp-client \
+  ifupdown \
   openssh-server \
   vsftpd \
   samba \
@@ -269,10 +273,9 @@ echo "root:${ROOT_PASSWORD}" | chpasswd
 id nexus &>/dev/null || useradd -m -s /bin/bash nexus
 echo "nexus:${NEXUS_PASSWORD}" | chpasswd
 # nexus should NOT have sudo access — they must escalate via vulns
-# Do NOT add nexus to the sudo group; explicitly deny sudo for nexus
+# Do NOT add nexus to the sudo group; remove any sudoers entries for nexus
 sed -i '/nexus/d' /etc/sudoers 2>/dev/null || true
-echo "nexus ALL=(ALL) NOPASSWD: /bin/false" >> /etc/sudoers
-# Also comment out %sudo group to prevent any group-based sudo access
+# Comment out %sudo group to prevent any group-based sudo access
 sed -i 's/^\(%sudo\s\)/#\1/' /etc/sudoers 2>/dev/null || true
 # Add /home/nexus/bin to PATH for easy access to SUID binaries
 echo 'export PATH="$HOME/bin:$PATH"' >> /home/nexus/.bashrc
@@ -304,6 +307,58 @@ cat > /etc/motd << 'MOTD'
 
 MOTD
 
+# ── Show IP address at login prompt (before authentication) ────
+mkdir -p /usr/local/bin
+cat > /usr/local/bin/update-issue-ip.sh << 'ISSUEIP'
+#!/bin/bash
+# Wait for network interface to come up and get an IP
+for i in $(seq 1 30); do
+  _IP=$(ip -4 addr show scope global 2>/dev/null | grep inet | awk '{print $2}' | head -1 | cut -d/ -f1)
+  [ -n "$_IP" ] && break
+  sleep 2
+done
+
+# Rebuild /etc/issue with IP
+cat > /etc/issue << ISSUE
+Nex-Experience CTF
+
+  ╔══════════════════════════════════════════════════╗
+  ║  VM IP Address: ${_IP:-NOT YET ASSIGNED}
+  ╚══════════════════════════════════════════════════╝
+
+ISSUE
+ISSUEIP
+chmod +x /usr/local/bin/update-issue-ip.sh
+
+# Create systemd service to run the script at boot after network is up
+mkdir -p /etc/systemd/system
+cat > /etc/systemd/system/update-issue-ip.service << 'SVCSVC'
+[Unit]
+Description=Update /etc/issue with current IP address
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/update-issue-ip.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+SVCSVC
+mkdir -p /etc/systemd/system/multi-user.target.wants
+ln -sf /etc/systemd/system/update-issue-ip.service /etc/systemd/system/multi-user.target.wants/update-issue-ip.service
+
+# Set initial /etc/issue (shown before IP is assigned)
+cat > /etc/issue << 'ISSUE0'
+Nex-Experience CTF
+
+  ╔══════════════════════════════════════════════════╗
+  ║  VM IP Address: WAITING FOR NETWORK...
+  ╚══════════════════════════════════════════════════╝
+
+ISSUE0
+
 # ── vsftpd — anonymous FTP rabbit hole ───────────────────────
 cat > /etc/vsftpd.conf << 'VSFTPD'
 listen=YES
@@ -319,6 +374,8 @@ connect_from_port_20=YES
 hide_ids=YES
 VSFTPD
 mkdir -p /srv/ftp/pub
+# Ensure ftp user exists for anonymous access
+id ftp &>/dev/null || useradd -r -d /srv/ftp -s /usr/sbin/nologin ftp 2>/dev/null || true
 echo "Nothing here... or is there?" > /srv/ftp/pub/readme.txt
 
 # ── Samba — guest share with wordlists ───────────────────────
@@ -457,8 +514,10 @@ ROOTFLAG
 chmod 600 /root/root.txt
 
 # ── SUID binaries — intentional privesc paths ─────────────────
+# find: GTFOBins classic — ./find . -exec /bin/sh \;
+# bash: SUID bash -p spawns root shell
 mkdir -p /home/nexus/bin
-for bin in find nmap; do
+for bin in find bash; do
   BIN_PATH=$(which $bin 2>/dev/null || true)
   if [ -n "$BIN_PATH" ]; then
     cp "$BIN_PATH" /home/nexus/bin/$bin
@@ -589,7 +648,7 @@ set menu_color_highlight=black/green
 
 menuentry ">>> Nex-Experience CTF <<<" {
   search --set=root --label nex-ctf-root
-  linux  /boot/${VMLINUZ_NAME} root=LABEL=nex-ctf-root ro quiet
+  linux  /boot/${VMLINUZ_NAME} root=UUID=${PART_UUID} ro quiet
   initrd /boot/${INITRD_NAME}
 }
 GRUBCFG
