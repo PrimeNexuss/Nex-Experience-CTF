@@ -12,12 +12,6 @@
 #  all — then packs it into a ready-to-run VM disk. This is exactly
 #  how real VulnHub machines are built.
 #
-#  CHALLENGES INCLUDED:
-#  • Steganography — extract username from image (no password)
-#  • Samba enumeration — wordlists for brute force
-#  • SUID privilege escalation — find and bash binaries
-#  • Service discovery — FTP, SMB, HTTP rabbit holes
-#
 #  SECURITY NOTE:
 #  Credentials exist ONLY inside the VM. Builders cannot see passwords.
 #  Owner can extract from disk image if needed.
