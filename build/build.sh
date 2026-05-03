@@ -461,6 +461,70 @@ cat > /var/www/html/index.html << 'HTML'
 HTML
 
 
+# ── Steganography Challenge ──────────────────────────────────
+echo "[*] Setting up steganography challenge..."
+mkdir -p /var/www/html/stego /home/nexus/.hidden
+
+# Create hidden message containing the username 'nexus'
+cat > /tmp/nexus_secret.txt << 'EOF'
+Username: nexus
+Password: [REDACTED - find it elsewhere]
+
+Access the system with: ssh nexus@<target-ip>
+EOF
+
+# Embed the message in the image using steghide with password 'nexus'
+if [ -f /var/www/html/nex_experience.jpg ]; then
+  if command -v steghide >/dev/null 2>&1; then
+    steghide embed -cf /var/www/html/nex_experience.jpg -ef /tmp/nexus_secret.txt -p "nexus" -f 2>/dev/null || echo "[!] steghide embed failed"
+    echo "[*] Steganography: embedded nexus username in image with password 'nexus'"
+  else
+    echo "[!] steghide not available - steganography challenge disabled"
+  fi
+else
+  echo "[!] nex_experience.jpg not found - steganography challenge disabled"
+fi
+
+# Create steganography hints
+cat > /var/www/html/stego/README.md << 'EOF'
+# Steganography Analysis Challenge
+
+Sometimes the most valuable information is hidden in plain sight.
+
+## Tools Required
+- steghide (extract hidden data from images)
+- strings (text extraction)
+- exiftool (metadata analysis)
+
+## Challenge
+The cover image at /var/www/html/nex_experience.jpg contains hidden information.
+
+## Extraction Command
+```bash
+steghide extract -sf nex_experience.jpg -xf output.txt
+```
+
+## Password Hints
+- Environment name (lowercase)
+- CTF-related terms
+- Try: nexus, matrix, experience
+EOF
+
+# Hidden hint for nexus user
+cat > /home/nexus/.hidden/stego_hint.txt << 'EOF'
+Steganography Hint:
+
+The image at /var/www/html/nex_experience.jpg contains embedded data.
+Password is the environment name (starts with 'n', ends with 'x').
+
+Command: steghide extract -sf /var/www/html/nex_experience.jpg -xf secret.txt
+EOF
+
+chown -R www-data:www-data /var/www/html/stego 2>/dev/null || true
+chmod 755 /var/www/html/stego
+chown nexus:nexus /home/nexus/.hidden 2>/dev/null || true
+chmod 700 /home/nexus/.hidden
+
 # ── User flag ─────────────────────────────────────────────────
 mkdir -p /home/nexus
 cat > /home/nexus/user.txt << 'USERFLAG'
