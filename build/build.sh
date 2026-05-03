@@ -12,11 +12,22 @@
 #  all — then packs it into a ready-to-run VM disk. This is exactly
 #  how real VulnHub machines are built.
 #
-#  REQUIREMENTS ON BUILD MACHINE:
-#    sudo apt install debootstrap qemu-utils parted kpartx virtualbox
-#  OR if VirtualBox not available, just produces a raw .img + .vmdk
+#  CHALLENGES INCLUDED:
+#  • Steganography — extract username from image (no password)
+#  • Samba enumeration — wordlists for brute force
+#  • SUID privilege escalation — find and bash binaries
+#  • Service discovery — FTP, SMB, HTTP rabbit holes
 #
-#  Usage: chmod +x build.sh && sudo ./build.sh
+#  SECURITY NOTE:
+#  Credentials exist ONLY inside the VM. Builders cannot see passwords.
+#  Owner can extract from disk image if needed.
+#
+#  REQUIREMENTS ON BUILD MACHINE:
+#    sudo apt install debootstrap qemu-utils parted kpartx
+#  Optional: virtualbox (for OVA import)
+#
+#  Usage: sudo ./build.sh
+#  Output: Nex-Experience-CTF.ova
 # ============================================================
 set -e
 
