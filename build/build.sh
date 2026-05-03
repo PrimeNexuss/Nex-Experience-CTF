@@ -556,6 +556,20 @@ echo "[*] Services enabled: ssh vsftpd smbd nmbd apache2"
 echo "[*] Flags placed"
 echo "[*] SUID bins configured"
 
+# ── Generate SSH host keys (sshd won't start without them) ──────
+echo "[*] Generating SSH host keys..."
+ssh-keygen -A 2>/dev/null || echo "[!] ssh-keygen -A failed - sshd may not start"
+
+# ── Generate machine-id (systemd requires this) ────────────────
+echo "[*] Generating machine-id..."
+rm -f /etc/machine-id /var/lib/dbus/machine-id 2>/dev/null || true
+if command -v dbus-uuidgen >/dev/null 2>&1; then
+  dbus-uuidgen > /etc/machine-id 2>/dev/null || echo "0$(cat /proc/sys/kernel/random/uuid | tr -d '-')" > /etc/machine-id
+else
+  echo "0$(cat /proc/sys/kernel/random/uuid | tr -d '-')" > /etc/machine-id
+fi
+cp /etc/machine-id /var/lib/dbus/machine-id 2>/dev/null || true
+
 # ── Regenerate initramfs (kernel was installed before /proc was mounted) ──
 echo "[*] Regenerating initramfs..."
 if ! update-initramfs -c -k all 2>&1 && ! update-initramfs -u -k all 2>&1; then
