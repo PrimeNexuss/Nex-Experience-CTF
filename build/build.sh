@@ -34,14 +34,7 @@ MNT="$(pwd)/mnt_build"
 DISK_SIZE="8G"
 HOSTNAME="nex-experience"
 USER="nexus"
-<<<<<<< HEAD
-
-# ── Secure Credential Handling ───────────────────────────────────
-# Credentials are never exposed in the script or build output
-# They are read directly from credentials.md during chroot execution
-=======
 # Passwords are generated securely during build - see output/credentials.txt
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
 
 # ── Dependencies ─────────────────────────────────────────────
 info "Installing build dependencies..."
@@ -50,28 +43,21 @@ apt-get install -y \
   debootstrap qemu-utils parted kpartx \
   dosfstools grub-pc-bin grub-efi-amd64-bin
 
-<<<<<<< HEAD
 # ── Clean up any previous failed build ────────────────────────
 info "Cleaning up previous build artifacts..."
-# Unmount all nested mounts under $MNT (reverse order, deepest first)
 if mountpoint -q "$MNT" 2>/dev/null; then
   for mp in $(mount | grep "$MNT" | awk '{print $3}' | sort -r); do
     umount -lf "$mp" 2>/dev/null || true
   done
 fi
 umount -lf "$MNT" 2>/dev/null || true
-losetup -D 2>/dev/null || true  # Detach any stale loop devices
+losetup -D 2>/dev/null || true
 sleep 1
 rm -rf "$MNT"
 rm -f "$IMG"
 
 # ── Create raw disk image ─────────────────────────────────────
 info "Creating ${DISK_SIZE} raw disk image..."
-=======
-# ── Create raw disk image ─────────────────────────────────────
-info "Creating ${DISK_SIZE} raw disk image..."
-rm -f "$IMG"
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
 qemu-img create -f raw "$IMG" "$DISK_SIZE"
 
 # ── Partition the image ───────────────────────────────────────
@@ -153,10 +139,6 @@ mount -t sysfs sysfs  "$MNT/sys"
 
 # ── Write /etc/fstab ─────────────────────────────────────────
 PART_UUID=$(blkid -s UUID -o value "$PART")
-<<<<<<< HEAD
-[ -z "$PART_UUID" ] && error "Failed to get partition UUID for $PART"
-=======
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
 cat > "$MNT/etc/fstab" << FSTAB
 UUID=$PART_UUID  /  ext4  errors=remount-ro  0  1
 FSTAB
@@ -168,7 +150,6 @@ cat > "$MNT/etc/hosts" << HOSTS
 127.0.1.1   $HOSTNAME
 HOSTS
 
-<<<<<<< HEAD
 # ── Network — DHCP on first ethernet interface ────────────────
 mkdir -p "$MNT/etc/network"
 cat > "$MNT/etc/network/interfaces" << NET
@@ -182,8 +163,6 @@ auto lo
 iface lo inet loopback
 
 # The primary network interface (DHCP — VirtualBox NAT/Host-Only)
-# Debian 12 uses predictable names: enp0s3 in VirtualBox
-# Also keep eth0 as fallback for older kernels
 allow-hotplug enp0s3
 iface enp0s3 inet dhcp
 
@@ -192,31 +171,22 @@ iface eth0 inet dhcp
 NET
 mkdir -p "$MNT/etc/network/interfaces.d"
 
-# ── Ensure DNS works inside chroot and at VM runtime ──────────
-# Prevent systemd-resolved from overwriting resolv.conf at boot
+# ── Ensure DNS works inside chroot ──────────────────────────
 if [ -L "$MNT/etc/resolv.conf" ]; then
   rm -f "$MNT/etc/resolv.conf"
 fi
-echo "nameserver 8.8.8.8" > "$MNT/etc/resolv.conf"
-echo "nameserver 8.8.4.4" >> "$MNT/etc/resolv.conf"
+if [ ! -f "$MNT/etc/resolv.conf" ] || [ ! -s "$MNT/etc/resolv.conf" ]; then
+  echo "nameserver 8.8.8.8" > "$MNT/etc/resolv.conf"
+  echo "nameserver 8.8.4.4" >> "$MNT/etc/resolv.conf"
+fi
 # Disable systemd-resolved so it doesn't overwrite resolv.conf at boot
 chroot "$MNT" bash -c "systemctl disable systemd-resolved 2>/dev/null || true"
 rm -f "$MNT/etc/systemd/system/multi-user.target.wants/systemd-resolved.service" 2>/dev/null || true
-=======
-# ── Ensure DNS works inside chroot ──────────────────────────
-if [ ! -f "$MNT/etc/resolv.conf" ] || [ ! -s "$MNT/etc/resolv.conf" ]; then
-  cp --remove-destination /etc/resolv.conf "$MNT/etc/resolv.conf" 2>/dev/null || \
-    echo "nameserver 8.8.8.8" > "$MNT/etc/resolv.conf"
-fi
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
 
 # ── Locale ───────────────────────────────────────────────────
 echo "en_US.UTF-8 UTF-8" > "$MNT/etc/locale.gen"
 chroot "$MNT" locale-gen
-<<<<<<< HEAD
 mkdir -p "$MNT/etc/default"
-=======
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
 echo 'LANG=en_US.UTF-8' > "$MNT/etc/default/locale"
 
 # ── sources.list ─────────────────────────────────────────────
@@ -231,21 +201,6 @@ SOURCES
 # no network dependency at VM runtime. Everything baked in right now.
 info "Writing CTF setup script into chroot..."
 
-<<<<<<< HEAD
-# Extract credentials from credentials.md on HOST side before writing chroot script
-if [ -f "$(pwd)/../credentials.md" ]; then
-  _ROOT_PASS=$(grep -A 5 'Root Access' "$(pwd)/../credentials.md" | grep 'Password' | sed "s/.*Password.*: //" | tr -d '`' | head -1)
-  _NEXUS_PASS=$(grep -A 5 'Primary User Account' "$(pwd)/../credentials.md" | grep 'Password' | sed "s/.*Password.*: //" | tr -d '`' | head -1)
-  _PRIME_PASS=$(grep -A 5 'Maintenance Account' "$(pwd)/../credentials.md" | grep 'Password' | sed "s/.*Password.*: //" | tr -d '`' | head -1)
-  # Root password in credentials.md is "Disabled" — use fallback
-  case "$_ROOT_PASS" in Disabled*|disabled*|"") _ROOT_PASS="" ;; esac
-fi
-[ -z "$_ROOT_PASS" ]   && _ROOT_PASS="r00tN3xus!"
-[ -z "$_NEXUS_PASS" ] && _NEXUS_PASS="nexuspass123"
-[ -z "$_PRIME_PASS" ] && _PRIME_PASS="maint123"
-
-=======
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
 cat > "$MNT/tmp/ctf_setup.sh" << 'CTFSETUP'
 #!/bin/bash
 # Nex-Experience CTF — full system setup
@@ -260,12 +215,6 @@ apt-get update -qq
 
 echo "[*] Installing CTF services and tools..."
 apt-get install -y \
-<<<<<<< HEAD
-  isc-dhcp-client \
-  ifupdown \
-  dbus \
-=======
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
   openssh-server \
   vsftpd \
   samba \
@@ -300,12 +249,6 @@ echo "[*] Attempting stegseek install..."
   rm -f /tmp/stegseek.deb
 )
 
-<<<<<<< HEAD
-# ── Credentials (injected from HOST, never displayed) ────────────
-ROOT_PASSWORD="__ROOT_PASS__"
-NEXUS_PASSWORD="__NEXUS_PASS__"
-PRIME_PASSWORD="__PRIME_PASS__"
-=======
 # ── Generate secure passwords ──────────────────────────────────
 ROOT_PASSWORD=$(cat /dev/urandom | tr -dc 'A-Za-z0-9!@#$%' | head -c 16)
 NEXUS_PASSWORD=$(cat /dev/urandom | tr -dc 'A-Za-z0-9' | head -c 12)
@@ -318,13 +261,11 @@ PRIME_PASSWORD=$(cat /dev/urandom | tr -dc 'A-Za-z0-9' | head -c 12)
 echo "ROOT_PASSWORD=${ROOT_PASSWORD}"
 echo "NEXUS_PASSWORD=${NEXUS_PASSWORD}"
 echo "PRIME_PASSWORD=${PRIME_PASSWORD}"
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
 
 # ── Root password ─────────────────────────────────────────────
 echo "root:${ROOT_PASSWORD}" | chpasswd
 
 # ── nexus user (CTF player account) ──────────────────────────
-<<<<<<< HEAD
 id nexus &>/dev/null || useradd -m -s /bin/bash nexus
 echo "nexus:${NEXUS_PASSWORD}" | chpasswd
 # nexus should NOT have sudo access — they must escalate via vulns
@@ -335,12 +276,6 @@ echo "nexus ALL=(ALL) NOPASSWD: /bin/false" >> /etc/sudoers
 sed -i 's/^\(%sudo\s\)/#\1/' /etc/sudoers 2>/dev/null || true
 # Add /home/nexus/bin to PATH for easy access to SUID binaries
 echo 'export PATH="$HOME/bin:$PATH"' >> /home/nexus/.bashrc
-=======
-id nexus &>/dev/null || useradd -m -s /bin/bash -G sudo nexus
-echo "nexus:${NEXUS_PASSWORD}" | chpasswd
-# nexus should NOT have passwordless sudo — they must escalate via vulns
-sed -i '/nexus/d' /etc/sudoers 2>/dev/null || true
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
 
 # ── prime user (rabbit hole) ──────────────────────────────────
 id prime &>/dev/null || useradd -m -s /bin/bash prime
@@ -356,84 +291,19 @@ cat > /etc/motd << 'MOTD'
           | . ` |/ _ \ \/ /   |  __| \ \/ /| '_ \ / _ \ '__|| |/ _ \ '_ \ / __/ _ \   
           | |\  |  __/>  <    | |____ >  < | |_) |  __/ |   | |  __/ | | | | (_ __/   
           |_| \_|\___/_/\_\   |______/_/\_\| .__/ \___|_|   |_|\___|_| |_|\___\___|   
-<<<<<<< HEAD
-                                           | |                                         
-                                           |_|                                         
-=======
                                           | |                                         
                                           |_|                                         
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
 
     ╔═══════════════════════════════════════════════════════════════════════════════════════════════╗
     ║         Welcome to Nex-Experience CTF  --  The Matrix Awaits Your Skills!                     ║
     ║                                                                                               ║
     ║               "Free your mind. The answer is right in front of you."                          ║
     ║                                                                                               ║
-<<<<<<< HEAD
-    ║                                                                                               ║
-=======
     ║   Hint: Multiple services are running. Enumerate everything. Trust nothing.                   ║
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
     ╚═══════════════════════════════════════════════════════════════════════════════════════════════╝
 
 MOTD
 
-<<<<<<< HEAD
-# ── Show IP address at login prompt (before authentication) ────
-# Create a script that updates /etc/issue with the current IP
-mkdir -p /usr/local/bin
-cat > /usr/local/bin/update-issue-ip.sh << 'ISSUEIP'
-#!/bin/bash
-# Wait for network interface to come up and get an IP
-for i in $(seq 1 30); do
-  _IP=$(ip -4 addr show scope global 2>/dev/null | grep inet | awk '{print $2}' | head -1 | cut -d/ -f1)
-  [ -n "$_IP" ] && break
-  sleep 2
-done
-
-# Rebuild /etc/issue with IP
-cat > /etc/issue << ISSUE
-Nex-Experience CTF
-
-  ╔══════════════════════════════════════════════════╗
-  ║  VM IP Address: ${_IP:-NOT YET ASSIGNED}
-  ╚══════════════════════════════════════════════════╝
-
-ISSUE
-ISSUEIP
-chmod +x /usr/local/bin/update-issue-ip.sh
-
-# Create systemd service to run the script at boot after network is up
-mkdir -p /etc/systemd/system
-cat > /etc/systemd/system/update-issue-ip.service << 'SVCSVC'
-[Unit]
-Description=Update /etc/issue with current IP address
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/bin/update-issue-ip.sh
-RemainAfterExit=yes
-
-[Install]
-WantedBy=multi-user.target
-SVCSVC
-mkdir -p /etc/systemd/system/multi-user.target.wants
-ln -sf /etc/systemd/system/update-issue-ip.service /etc/systemd/system/multi-user.target.wants/update-issue-ip.service
-
-# Set initial /etc/issue (shown before IP is assigned)
-cat > /etc/issue << 'ISSUE0'
-Nex-Experience CTF
-
-  ╔══════════════════════════════════════════════════╗
-  ║  VM IP Address: WAITING FOR NETWORK...
-  ╚══════════════════════════════════════════════════╝
-
-ISSUE0
-
-=======
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
 # ── vsftpd — anonymous FTP rabbit hole ───────────────────────
 cat > /etc/vsftpd.conf << 'VSFTPD'
 listen=YES
@@ -453,10 +323,7 @@ echo "Nothing here... or is there?" > /srv/ftp/pub/readme.txt
 
 # ── Samba — guest share with wordlists ───────────────────────
 mkdir -p /srv/smb/share
-<<<<<<< HEAD
 mkdir -p /etc/samba
-=======
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
 cat > /etc/samba/smb.conf << 'SMB'
 [global]
    workgroup = WORKGROUP
@@ -538,10 +405,6 @@ HTML
 
 
 # ── User flag ─────────────────────────────────────────────────
-<<<<<<< HEAD
-# Note: /home/nexus already created by useradd -m, but ensure it exists
-=======
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
 mkdir -p /home/nexus
 cat > /home/nexus/user.txt << 'USERFLAG'
 
@@ -560,11 +423,7 @@ cat > /home/nexus/user.txt << 'USERFLAG'
     ║                                                                  ║
     ║      "The matrix is everywhere. It is all around us."            ║
     ║                                                                  ║
-<<<<<<< HEAD
-    ║         Keep up the same energy finding root..                   ║
-=======
     ║         Keep up the same energy finding root..               ║
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
     ║                                                                  ║
     ╚══════════════════════════════════════════════════════════════════╝
 
@@ -605,20 +464,15 @@ for bin in find nmap; do
     cp "$BIN_PATH" /home/nexus/bin/$bin
     chown root:nexus /home/nexus/bin/$bin
     chmod 4750       /home/nexus/bin/$bin
-<<<<<<< HEAD
     echo "[*] SUID configured for $bin"
   else
     echo "[!] WARNING: $bin not found in PATH"
-=======
-    echo "[*] SUID configured"
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
   fi
 done
 chown nexus:nexus /home/nexus/bin
 chmod 750 /home/nexus/bin
 
 # ── SSH hardening — allow password auth for CTF accessibility ─
-<<<<<<< HEAD
 if [ -f /etc/ssh/sshd_config ]; then
   sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
   sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
@@ -628,6 +482,7 @@ else
 fi
 
 # ── Enable all services (systemctl may not work in chroot, use direct symlinks) ──
+mkdir -p /etc/systemd/system/multi-user.target.wants
 for svc in ssh vsftpd smbd nmbd apache2; do
   if [ -f /lib/systemd/system/${svc}.service ]; then
     ln -sf /lib/systemd/system/${svc}.service /etc/systemd/system/multi-user.target.wants/${svc}.service 2>/dev/null || true
@@ -637,14 +492,6 @@ for svc in ssh vsftpd smbd nmbd apache2; do
   fi
 done
 
-# ── Generate SSH host keys (sshd won't start without them) ──────
-ssh-keygen -A
-
-# ── Generate machine-id (systemd requires this) ────────────────
-rm -f /etc/machine-id /var/lib/dbus/machine-id
-dbus-uuidgen > /etc/machine-id 2>/dev/null || true
-cp /etc/machine-id /var/lib/dbus/machine-id 2>/dev/null || true
-
 echo "[*] CTF setup complete."
 echo "[*] Services enabled: ssh vsftpd smbd nmbd apache2"
 echo "[*] Flags placed"
@@ -659,31 +506,6 @@ CTFSETUP
 
 chmod +x "$MNT/tmp/ctf_setup.sh"
 
-=======
-sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
-sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
-echo "AllowUsers nexus prime" >> /etc/ssh/sshd_config
-
-# ── Enable all services (systemctl may not work in chroot, use direct symlinks) ──
-for svc in ssh vsftpd smbd nmbd apache2; do
-  ln -sf /lib/systemd/system/${svc}.service /etc/systemd/system/multi-user.target.wants/${svc}.service 2>/dev/null || true
-done
-
-echo "[*] CTF setup complete."
-echo "[*] Services enabled: ssh vsftpd smbd nmbd apache2"
-echo "[*] Flags placed"
-echo "[*] SUID bins configured"
-
-# ── Regenerate initramfs (kernel was installed before /proc was mounted) ──
-echo "[*] Regenerating initramfs..."
-if ! update-initramfs -c -k all 2>&1 && ! update-initramfs -u -k all 2>&1; then
-  echo "[!] WARNING: initramfs regeneration failed - VM may not boot"
-fi
-CTFSETUP
-
-chmod +x "$MNT/tmp/ctf_setup.sh"
-
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
 # ── Run the CTF setup script inside the chroot ───────────────
 # This is the KEY difference — runs directly on the build machine,
 # no network needed at VM runtime, everything guaranteed to be there.
@@ -696,19 +518,6 @@ if [ -f "$(pwd)/../assets/nex_experience.jpg" ]; then
 else
   error "assets/nex_experience.jpg not found in repo; aborting build"
 fi
-<<<<<<< HEAD
-# Inject credentials into chroot script (placeholders replaced with actual values)
-sed -i "s|__ROOT_PASS__|$_ROOT_PASS|g" "$MNT/tmp/ctf_setup.sh"
-sed -i "s|__NEXUS_PASS__|$_NEXUS_PASS|g" "$MNT/tmp/ctf_setup.sh"
-sed -i "s|__PRIME_PASS__|$_PRIME_PASS|g" "$MNT/tmp/ctf_setup.sh"
-chroot "$MNT" /tmp/ctf_setup.sh
-info "CTF setup complete."
-
-# ── Use credentials extracted earlier from credentials.md ──────────
-ROOT_PASSWORD="$_ROOT_PASS"
-NEXUS_PASSWORD="$_NEXUS_PASS"
-PRIME_PASSWORD="$_PRIME_PASS"
-=======
 chroot "$MNT" /tmp/ctf_setup.sh
 info "CTF setup complete."
 
@@ -716,7 +525,6 @@ info "CTF setup complete."
 ROOT_PASSWORD=$(grep '^ROOT_PASSWORD=' "$MNT/tmp/ctf_setup.log" 2>/dev/null | tail -1 | cut -d= -f2 || true)
 NEXUS_PASSWORD=$(grep '^NEXUS_PASSWORD=' "$MNT/tmp/ctf_setup.log" 2>/dev/null | tail -1 | cut -d= -f2 || true)
 PRIME_PASSWORD=$(grep '^PRIME_PASSWORD=' "$MNT/tmp/ctf_setup.log" 2>/dev/null | tail -1 | cut -d= -f2 || true)
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
 
 # ── Save credentials file inside the VM ──────────────────────
 mkdir -p "$MNT/root/.credentials"
@@ -731,7 +539,7 @@ cat > "$MNT/root/.credentials/ctf_credentials.txt" << CREDS
   PRIME PASSWORD : ${PRIME_PASSWORD}
 
   SSH Access: nexus@<VM-IP> (Password: ${NEXUS_PASSWORD})
-  Root login via SSH: DISABLED (use sudo from nexus)
+  Root login via SSH: DISABLED (escalate via SUID binaries)
 
 ============================================================
 CREDS
@@ -781,11 +589,7 @@ set menu_color_highlight=black/green
 
 menuentry ">>> Nex-Experience CTF <<<" {
   search --set=root --label nex-ctf-root
-<<<<<<< HEAD
-  linux  /boot/${VMLINUZ_NAME} root=UUID=${PART_UUID} ro quiet net.ifnames=0
-=======
   linux  /boot/${VMLINUZ_NAME} root=LABEL=nex-ctf-root ro quiet
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
   initrd /boot/${INITRD_NAME}
 }
 GRUBCFG
@@ -793,12 +597,6 @@ GRUBCFG
 # ── Clean up chroot temp file ─────────────────────────────────
 rm -f "$MNT/tmp/ctf_setup.sh"
 
-<<<<<<< HEAD
-# ── Preserve chroot log before unmounting ────────────────────
-if [ -f "$MNT/tmp/ctf_setup.log" ]; then
-  cp "$MNT/tmp/ctf_setup.log" "$(pwd)/../output/ctf_setup.log" 2>/dev/null || true
-fi
-
 # ── Unmount ───────────────────────────────────────────────────
 info "Unmounting..."
 umount "$MNT/dev/pts" 2>/dev/null || true
@@ -903,112 +701,6 @@ else
   exit 1
 fi
 
-=======
-# ── Unmount ───────────────────────────────────────────────────
-info "Unmounting..."
-umount "$MNT/dev/pts" 2>/dev/null || true
-umount "$MNT/dev"     2>/dev/null || true
-umount "$MNT/proc"    2>/dev/null || true
-umount "$MNT/sys"     2>/dev/null || true
-umount -lf "$MNT" 2>/dev/null || true
-losetup -d "$LOOP" 2>/dev/null || true
-trap - EXIT   # Disable the trap since we already cleaned up
-
-# ── Convert raw image to VMDK for VirtualBox ─────────────────
-info "Converting raw image to VMDK..."
-VMDK="Nex-Experience-CTF.vmdk"
-if qemu-img convert -f raw -O vmdk -o subformat=streamOptimized "$IMG" "$VMDK"; then
-  info "VMDK conversion successful"
-  rm -f "$IMG"
-else
-  error "VMDK conversion failed - check disk image and qemu-img"
-  exit 1
-fi
-
-# ── Create OVF descriptor so VirtualBox can import directly ──
-info "Creating OVA package for VirtualBox..."
-OVA="Nex-Experience-CTF.ova"
-
-VMDK_SIZE=$(stat -c%s "$VMDK")
-VMDK_CAPACITY=$((8 * 1024 * 1024 * 1024))  # 8GB in bytes
-
-cat > Nex-Experience-CTF.ovf << OVF
-<?xml version="1.0" encoding="UTF-8"?>
-<Envelope xmlns="http://schemas.dmtf.org/ovf/envelope/1"
-          xmlns:ovf="http://schemas.dmtf.org/ovf/envelope/1"
-          xmlns:rasd="http://schemas.dmtf.org/wbem/wscim/1/cim-schema/2/CIM_ResourceAllocationSettingData"
-          xmlns:vssd="http://schemas.dmtf.org/wbem/wscim/1/cim-schema/2/CIM_VirtualSystemSettingData"
-          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-  <References>
-    <File ovf:href="${VMDK}" ovf:id="file1" ovf:size="${VMDK_SIZE}"/>
-  </References>
-  <DiskSection>
-    <Info>Virtual disk information</Info>
-    <Disk ovf:capacity="${VMDK_CAPACITY}" ovf:capacityAllocationUnits="byte * 2^0"
-          ovf:diskId="vmdisk1" ovf:fileRef="file1"
-          ovf:format="http://www.vmware.com/interfaces/specifications/vmdk.html#streamOptimized"/>
-  </DiskSection>
-  <VirtualSystem ovf:id="Nex-Experience-CTF">
-    <Info>Nex-Experience CTF VM by Primenexuss</Info>
-    <Name>Nex-Experience-CTF</Name>
-    <OperatingSystemSection ovf:id="96">
-      <Info>Debian GNU/Linux 12</Info>
-      <Description>Debian GNU/Linux 12 (64-bit)</Description>
-    </OperatingSystemSection>
-    <VirtualHardwareSection>
-      <Info>Virtual hardware requirements</Info>
-      <System>
-        <vssd:ElementName>Virtual Hardware Family</vssd:ElementName>
-        <vssd:InstanceID>0</vssd:InstanceID>
-        <vssd:VirtualSystemType>virtualbox-2.2</vssd:VirtualSystemType>
-      </System>
-      <Item>
-        <rasd:Caption>1 virtual CPU</rasd:Caption>
-        <rasd:InstanceID>1</rasd:InstanceID>
-        <rasd:ResourceType>3</rasd:ResourceType>
-        <rasd:VirtualQuantity>1</rasd:VirtualQuantity>
-      </Item>
-      <Item>
-        <rasd:Caption>2048 MB RAM</rasd:Caption>
-        <rasd:InstanceID>2</rasd:InstanceID>
-        <rasd:ResourceType>4</rasd:ResourceType>
-        <rasd:AllocationUnits>MegaBytes</rasd:AllocationUnits>
-        <rasd:VirtualQuantity>2048</rasd:VirtualQuantity>
-      </Item>
-      <Item>
-        <rasd:Caption>SATA Controller</rasd:Caption>
-        <rasd:InstanceID>3</rasd:InstanceID>
-        <rasd:ResourceType>20</rasd:ResourceType>
-        <rasd:ResourceSubType>AHCI</rasd:ResourceSubType>
-      </Item>
-      <Item>
-        <rasd:Caption>Hard Disk</rasd:Caption>
-        <rasd:HostResource>ovf:/disk/vmdisk1</rasd:HostResource>
-        <rasd:InstanceID>4</rasd:InstanceID>
-        <rasd:Parent>3</rasd:Parent>
-        <rasd:ResourceType>17</rasd:ResourceType>
-      </Item>
-      <Item>
-        <rasd:Caption>Network Adapter</rasd:Caption>
-        <rasd:InstanceID>5</rasd:InstanceID>
-        <rasd:ResourceType>10</rasd:ResourceType>
-        <rasd:ResourceSubType>E1000</rasd:ResourceSubType>
-      </Item>
-    </VirtualHardwareSection>
-  </VirtualSystem>
-</Envelope>
-OVF
-
-# Pack VMDK + OVF into a single .ova tarball
-if tar --format=ustar -cf "$OVA" Nex-Experience-CTF.ovf "$VMDK"; then
-  info "OVA package created successfully"
-  rm -f Nex-Experience-CTF.ovf "$VMDK"
-else
-  error "OVA package creation failed - check disk space and permissions"
-  exit 1
-fi
-
->>>>>>> 6f5029ef55531f90c05c5fef3f5661b24d81e3d8
 # ── Done ──────────────────────────────────────────────────────
 info "============================================================"
 info " BUILD COMPLETE"

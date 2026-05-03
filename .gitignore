@@ -1,6 +1,5 @@
 # Build work directory (regenerated every build)
 work/
-build/mnt_build/
 
 # Output artifacts (generated)
 output/
@@ -66,8 +65,6 @@ walkthrough.md
 # Exclude other markdown files by default but allow README
 *.md
 !README.md
-# Allow generated credentials file (local only)
-!output/credentials.txt
 
 # Future project sandboxes (ignored by default)
 projects/
