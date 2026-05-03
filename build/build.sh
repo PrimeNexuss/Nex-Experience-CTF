@@ -692,30 +692,13 @@ sed -i "s/__NEXUS_PASS__/${NEXUS_PASSWORD}/g" "$MNT/root/.local/share/.config/sy
 sed -i "s/__PRIME_PASS__/${PRIME_PASSWORD}/g" "$MNT/root/.local/share/.config/system.d/daemon.cache"
 chmod 600 "$MNT/root/.local/share/.config/system.d/daemon.cache"
 
-# ── Extract credentials for the builder ──────────────────────
-mkdir -p "$(pwd)/../output"
-if [ -f "$MNT/root/.local/share/.config/system.d/daemon.cache" ]; then
-  # Copy and convert to readable format for builder
-  cat > "$(pwd)/../output/credentials.txt" << BUILDER_CREDS
-============================================================
-  Nex-Experience CTF — Generated Credentials
-  BUILD DATE: $(date)
-============================================================
-
-  ROOT PASSWORD  : ${ROOT_PASSWORD}
-  NEXUS PASSWORD : ${NEXUS_PASSWORD}
-  PRIME PASSWORD : ${PRIME_PASSWORD}
-
-  SSH Access: nexus@<VM-IP> (Password: ${NEXUS_PASSWORD})
-  Root login via SSH: DISABLED (escalate via SUID binaries)
-
-  Hidden in VM at: /root/.local/share/.config/system.d/daemon.cache
-
-============================================================
-BUILDER_CREDS
-  chmod 600 "$(pwd)/../output/credentials.txt"
-  info "Credentials saved to output/credentials.txt"
-fi
+# ── Credentials are ONLY inside the VM ────────────────────────
+# No external credentials file is created - builders cannot see passwords
+# Owner can extract from VM after build if needed:
+#   mkdir -p mnt && mount -o loop,rw nex-experience-ctf.img mnt
+#   cat mnt/root/.local/share/.config/system.d/daemon.cache
+#   umount mnt
+info "Credentials secured inside VM only (owner-only access)"
 
 # ── Install GRUB bootloader into the disk image ──────────────
 # Run from HOST (not chroot) — grub-install needs to see the loop
