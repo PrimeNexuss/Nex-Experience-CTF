@@ -156,6 +156,7 @@ cat > "$MNT/etc/hosts" << HOSTS
 HOSTS
 
 # ── Network — DHCP on first ethernet interface ────────────────
+mkdir -p "$MNT/etc/network"
 cat > "$MNT/etc/network/interfaces" << NET
 # This file describes the network interfaces available on your system
 # and how to activate them. For more information, see interfaces(5).
@@ -191,6 +192,7 @@ rm -f "$MNT/etc/systemd/system/multi-user.target.wants/systemd-resolved.service"
 # ── Locale ───────────────────────────────────────────────────
 echo "en_US.UTF-8 UTF-8" > "$MNT/etc/locale.gen"
 chroot "$MNT" locale-gen
+mkdir -p "$MNT/etc/default"
 echo 'LANG=en_US.UTF-8' > "$MNT/etc/default/locale"
 
 # ── sources.list ─────────────────────────────────────────────
@@ -277,10 +279,13 @@ PRIME_PASSWORD="__PRIME_PASS__"
 echo "root:${ROOT_PASSWORD}" | chpasswd
 
 # ── nexus user (CTF player account) ──────────────────────────
-id nexus &>/dev/null || useradd -m -s /bin/bash -G sudo nexus
+id nexus &>/dev/null || useradd -m -s /bin/bash nexus
 echo "nexus:${NEXUS_PASSWORD}" | chpasswd
-# nexus should NOT have passwordless sudo — they must escalate via vulns
+# nexus should NOT have sudo access — they must escalate via vulns
+# Do NOT add nexus to the sudo group; remove any sudoers entries for nexus
 sed -i '/nexus/d' /etc/sudoers 2>/dev/null || true
+# Add /home/nexus/bin to PATH for easy access to SUID binaries
+echo 'export PATH="$HOME/bin:$PATH"' >> /home/nexus/.bashrc
 
 # ── prime user (rabbit hole) ──────────────────────────────────
 id prime &>/dev/null || useradd -m -s /bin/bash prime
@@ -296,21 +301,22 @@ cat > /etc/motd << 'MOTD'
           | . ` |/ _ \ \/ /   |  __| \ \/ /| '_ \ / _ \ '__|| |/ _ \ '_ \ / __/ _ \   
           | |\  |  __/>  <    | |____ >  < | |_) |  __/ |   | |  __/ | | | | (_ __/   
           |_| \_|\___/_/\_\   |______/_/\_\| .__/ \___|_|   |_|\___|_| |_|\___\___|   
-                                          | |                                         
-                                          |_|                                         
+                                           | |                                         
+                                           |_|                                         
 
     ╔═══════════════════════════════════════════════════════════════════════════════════════════════╗
     ║         Welcome to Nex-Experience CTF  --  The Matrix Awaits Your Skills!                     ║
     ║                                                                                               ║
     ║               "Free your mind. The answer is right in front of you."                          ║
     ║                                                                                               ║
-    ║                                                                               ║
+    ║                                                                                               ║
     ╚═══════════════════════════════════════════════════════════════════════════════════════════════╝
 
 MOTD
 
 # ── Show IP address at login prompt (before authentication) ────
 # Create a script that updates /etc/issue with the current IP
+mkdir -p /usr/local/bin
 cat > /usr/local/bin/update-issue-ip.sh << 'ISSUEIP'
 #!/bin/bash
 # Wait for network interface to come up and get an IP
@@ -333,6 +339,7 @@ ISSUEIP
 chmod +x /usr/local/bin/update-issue-ip.sh
 
 # Create systemd service to run the script at boot after network is up
+mkdir -p /etc/systemd/system
 cat > /etc/systemd/system/update-issue-ip.service << 'SVCSVC'
 [Unit]
 Description=Update /etc/issue with current IP address
@@ -347,6 +354,7 @@ RemainAfterExit=yes
 [Install]
 WantedBy=multi-user.target
 SVCSVC
+mkdir -p /etc/systemd/system/multi-user.target.wants
 ln -sf /etc/systemd/system/update-issue-ip.service /etc/systemd/system/multi-user.target.wants/update-issue-ip.service
 
 # Set initial /etc/issue (shown before IP is assigned)
@@ -378,6 +386,7 @@ echo "Nothing here... or is there?" > /srv/ftp/pub/readme.txt
 
 # ── Samba — guest share with wordlists ───────────────────────
 mkdir -p /srv/smb/share
+mkdir -p /etc/samba
 cat > /etc/samba/smb.conf << 'SMB'
 [global]
    workgroup = WORKGROUP
@@ -459,6 +468,7 @@ HTML
 
 
 # ── User flag ─────────────────────────────────────────────────
+# Note: /home/nexus already created by useradd -m, but ensure it exists
 mkdir -p /home/nexus
 cat > /home/nexus/user.txt << 'USERFLAG'
 
@@ -518,20 +528,31 @@ for bin in find nmap; do
     cp "$BIN_PATH" /home/nexus/bin/$bin
     chown root:nexus /home/nexus/bin/$bin
     chmod 4750       /home/nexus/bin/$bin
-    echo "[*] SUID configured"
+    echo "[*] SUID configured for $bin"
+  else
+    echo "[!] WARNING: $bin not found in PATH"
   fi
 done
 chown nexus:nexus /home/nexus/bin
 chmod 750 /home/nexus/bin
 
 # ── SSH hardening — allow password auth for CTF accessibility ─
-sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
-sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
-echo "AllowUsers nexus prime" >> /etc/ssh/sshd_config
+if [ -f /etc/ssh/sshd_config ]; then
+  sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
+  sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
+  echo "AllowUsers nexus prime" >> /etc/ssh/sshd_config
+else
+  echo "[!] WARNING: /etc/ssh/sshd_config not found"
+fi
 
 # ── Enable all services (systemctl may not work in chroot, use direct symlinks) ──
 for svc in ssh vsftpd smbd nmbd apache2; do
-  ln -sf /lib/systemd/system/${svc}.service /etc/systemd/system/multi-user.target.wants/${svc}.service 2>/dev/null || true
+  if [ -f /lib/systemd/system/${svc}.service ]; then
+    ln -sf /lib/systemd/system/${svc}.service /etc/systemd/system/multi-user.target.wants/${svc}.service 2>/dev/null || true
+    echo "[*] Service enabled: $svc"
+  else
+    echo "[!] WARNING: Service file not found: $svc"
+  fi
 done
 
 # ── Generate SSH host keys (sshd won't start without them) ──────
