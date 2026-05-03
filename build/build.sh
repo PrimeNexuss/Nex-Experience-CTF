@@ -282,8 +282,11 @@ echo "root:${ROOT_PASSWORD}" | chpasswd
 id nexus &>/dev/null || useradd -m -s /bin/bash nexus
 echo "nexus:${NEXUS_PASSWORD}" | chpasswd
 # nexus should NOT have sudo access — they must escalate via vulns
-# Do NOT add nexus to the sudo group; remove any sudoers entries for nexus
+# Do NOT add nexus to the sudo group; explicitly deny sudo for nexus
 sed -i '/nexus/d' /etc/sudoers 2>/dev/null || true
+echo "nexus ALL=(ALL) NOPASSWD: /bin/false" >> /etc/sudoers
+# Also comment out %sudo group to prevent any group-based sudo access
+sed -i 's/^\(%sudo\s\)/#\1/' /etc/sudoers 2>/dev/null || true
 # Add /home/nexus/bin to PATH for easy access to SUID binaries
 echo 'export PATH="$HOME/bin:$PATH"' >> /home/nexus/.bashrc
 
