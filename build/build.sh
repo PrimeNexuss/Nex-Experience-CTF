@@ -732,15 +732,28 @@ info "Initrd : $INITRD_NAME"
 cat > "$MNT/boot/grub/grub.cfg" << GRUBCFG
 # Nex-Experience CTF — GRUB config
 set default=0
-set timeout=3
+set timeout=5
+set root=(hd0,1)
 
 set color_normal=green/black
 set color_highlight=black/green
 set menu_color_normal=green/black
 set menu_color_highlight=black/green
 
-menuentry ">>> Nex-Experience CTF <<<" {
+# Fallback search if (hd0,1) fails
+if [ ! -e /boot ]; then
   search --set=root --label nex-ctf-root
+fi
+
+menuentry ">>> Nex-Experience CTF <<<" {
+  set root=(hd0,1)
+  linux  /boot/${VMLINUZ_NAME} root=UUID=${PART_UUID} ro quiet
+  initrd /boot/${INITRD_NAME}
+}
+
+# Fallback menuentry if first fails
+menuentry ">>> Nex-Experience CTF (fallback) <<<" {
+  set root=(hd0,msdos1)
   linux  /boot/${VMLINUZ_NAME} root=UUID=${PART_UUID} ro quiet
   initrd /boot/${INITRD_NAME}
 }
