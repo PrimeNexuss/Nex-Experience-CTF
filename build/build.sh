@@ -201,12 +201,32 @@ deb http://deb.debian.org/debian bookworm-updates main contrib non-free non-free
 deb http://security.debian.org/debian-security bookworm-security main contrib non-free non-free-firmware
 SOURCES
 
+# ── Extract credentials from credentials.md on HOST side ─────
+info "Extracting credentials from credentials.md..."
+CRED_MD="$(pwd)/../credentials.md"
+
+# Extract passwords from credentials.md
+if [ -f "$CRED_MD" ]; then
+  NEXUS_PASS=$(grep -A5 "Primary User Account" "$CRED_MD" | grep -oP 'Password.*`\K[^`]+' | head -1)
+  MAINT_PASS=$(grep -A5 "Maintenance Account" "$CRED_MD" | grep -oP 'Password.*`\K[^`]+' | head -1)
+fi
+
+# Fallback if extraction failed
+[ -z "$NEXUS_PASS" ] && NEXUS_PASS="nexuspass123"
+[ -z "$MAINT_PASS" ] && MAINT_PASS="maint123"
+
+# Generate root password (random, not in creds file)
+ROOT_PASS=$(cat /dev/urandom | tr -dc 'A-Za-z0-9!@#$%' | head -c 16)
+[ -z "$ROOT_PASS" ] && ROOT_PASS="R00tN3xus!Fallback"
+
+info "Credentials loaded (not logged for security)"
+
 # ── Write the full CTF setup script into the chroot ──────────
 # This runs directly inside the chroot — no preseed, no late_command,
 # no network dependency at VM runtime. Everything baked in right now.
 info "Writing CTF setup script into chroot..."
 
-cat > "$MNT/tmp/ctf_setup.sh" << 'CTFSETUP'
+cat > "$MNT/tmp/ctf_setup.sh" << CTFSETUP
 #!/bin/bash
 # Nex-Experience CTF — full system setup
 # Runs directly inside debootstrap chroot on the BUILD machine
@@ -258,14 +278,12 @@ echo "[*] Attempting stegseek install..."
   rm -f /tmp/stegseek.deb
 )
 
-# ── Generate secure passwords ──────────────────────────────────
-ROOT_PASSWORD=$(cat /dev/urandom | tr -dc 'A-Za-z0-9!@#$%' | head -c 16)
-NEXUS_PASSWORD=$(cat /dev/urandom | tr -dc 'A-Za-z0-9' | head -c 12)
-PRIME_PASSWORD=$(cat /dev/urandom | tr -dc 'A-Za-z0-9' | head -c 12)
-# Ensure passwords are not empty
-[ -z "$ROOT_PASSWORD" ] && ROOT_PASSWORD="R00tN3xus!Fallback"
-[ -z "$NEXUS_PASSWORD" ] && NEXUS_PASSWORD="nexusFallback"
-[ -z "$PRIME_PASSWORD" ] && PRIME_PASSWORD="primeFallback"
+# ── Credentials passed from HOST (already extracted from credentials.md)
+# These variables are expanded when the heredoc is written
+ROOT_PASSWORD="${ROOT_PASS}"
+NEXUS_PASSWORD="${NEXUS_PASS}"
+PRIME_PASSWORD="${MAINT_PASS}"
+
 # Log passwords for HOST extraction (log is inside chroot)
 echo "ROOT_PASSWORD=${ROOT_PASSWORD}"
 echo "NEXUS_PASSWORD=${NEXUS_PASSWORD}"
