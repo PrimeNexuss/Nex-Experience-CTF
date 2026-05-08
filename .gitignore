@@ -1,5 +1,6 @@
 # Build work directory (regenerated every build)
 work/
+build/mnt_build/
 
 # Output artifacts (generated)
 output/

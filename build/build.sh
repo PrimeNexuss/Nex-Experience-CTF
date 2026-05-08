@@ -221,12 +221,20 @@ ROOT_PASS=$(cat /dev/urandom | tr -dc 'A-Za-z0-9!@#$%' | head -c 16)
 
 info "Credentials loaded (not logged for security)"
 
+# ── Write credentials file into chroot (for script to read) ───
+cat > "$MNT/tmp/ctf_creds.txt" << CREDFILE
+ROOT_PASS=${ROOT_PASS}
+NEXUS_PASS=${NEXUS_PASS}
+MAINT_PASS=${MAINT_PASS}
+CREDFILE
+chmod 600 "$MNT/tmp/ctf_creds.txt"
+
 # ── Write the full CTF setup script into the chroot ──────────
 # This runs directly inside the chroot — no preseed, no late_command,
 # no network dependency at VM runtime. Everything baked in right now.
 info "Writing CTF setup script into chroot..."
 
-cat > "$MNT/tmp/ctf_setup.sh" << CTFSETUP
+cat > "$MNT/tmp/ctf_setup.sh" << 'CTFSETUP'
 #!/bin/bash
 # Nex-Experience CTF — full system setup
 # Runs directly inside debootstrap chroot on the BUILD machine
@@ -278,16 +286,21 @@ echo "[*] Attempting stegseek install..."
   rm -f /tmp/stegseek.deb
 )
 
-# ── Credentials passed from HOST (already extracted from credentials.md)
-# These variables are expanded when the heredoc is written
+# ── Read credentials from file (written by host) ─────────────
+source /tmp/ctf_creds.txt
+
+# Log passwords for HOST extraction (log is inside chroot)
+echo "ROOT_PASSWORD=${ROOT_PASS}"
+echo "NEXUS_PASSWORD=${NEXUS_PASS}"
+echo "PRIME_PASSWORD=${MAINT_PASS}"
+
+# Use the credentials
 ROOT_PASSWORD="${ROOT_PASS}"
 NEXUS_PASSWORD="${NEXUS_PASS}"
 PRIME_PASSWORD="${MAINT_PASS}"
 
-# Log passwords for HOST extraction (log is inside chroot)
-echo "ROOT_PASSWORD=${ROOT_PASSWORD}"
-echo "NEXUS_PASSWORD=${NEXUS_PASSWORD}"
-echo "PRIME_PASSWORD=${PRIME_PASSWORD}"
+# Securely delete the credentials file
+shred -u /tmp/ctf_creds.txt
 
 # ── Root password ─────────────────────────────────────────────
 echo "root:${ROOT_PASSWORD}" | chpasswd
