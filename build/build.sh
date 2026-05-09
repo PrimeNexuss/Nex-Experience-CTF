@@ -631,7 +631,7 @@ for bin in find bash; do
   if [ -n "$BIN_PATH" ]; then
     cp "$BIN_PATH" /home/nexus/bin/$bin
     chown root:nexus /home/nexus/bin/$bin
-    chmod 4750       /home/nexus/bin/$bin
+    chmod 4755       /home/nexus/bin/$bin
     echo "[*] SUID configured for $bin"
   else
     echo "[!] WARNING: $bin not found in PATH"
