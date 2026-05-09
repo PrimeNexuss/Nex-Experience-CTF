@@ -174,6 +174,14 @@ iface eth0 inet static
     netmask 255.255.255.0
     gateway 192.168.56.1
     dns-nameservers 8.8.8.8 8.8.4.4
+
+# Fallback interface name for newer VirtualBox versions
+allow-hotplug enp0s3
+iface enp0s3 inet static
+    address 192.168.56.178
+    netmask 255.255.255.0
+    gateway 192.168.56.1
+    dns-nameservers 8.8.8.8 8.8.4.4
 NET
 mkdir -p "$MNT/etc/network/interfaces.d"
 
