@@ -170,7 +170,7 @@ iface lo inet loopback
 # The primary network interface — static IP for VirtualBox host-only
 allow-hotplug eth0
 iface eth0 inet static
-    address 192.168.56.100
+    address 192.168.56.178
     netmask 255.255.255.0
     gateway 192.168.56.1
     dns-nameservers 8.8.8.8 8.8.4.4
