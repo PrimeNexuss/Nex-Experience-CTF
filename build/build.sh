@@ -155,7 +155,7 @@ cat > "$MNT/etc/hosts" << HOSTS
 127.0.1.1   $HOSTNAME
 HOSTS
 
-# ── Network — DHCP on first ethernet interface ────────────────
+# ── Network — Static IP for host-only adapter ────────────────
 mkdir -p "$MNT/etc/network"
 cat > "$MNT/etc/network/interfaces" << NET
 # This file describes the network interfaces available on your system
@@ -167,12 +167,13 @@ source /etc/network/interfaces.d/*
 auto lo
 iface lo inet loopback
 
-# The primary network interface (DHCP — VirtualBox NAT/Host-Only)
-allow-hotplug enp0s3
-iface enp0s3 inet dhcp
-
+# The primary network interface — static IP for VirtualBox host-only
 allow-hotplug eth0
-iface eth0 inet dhcp
+iface eth0 inet static
+    address 192.168.56.100
+    netmask 255.255.255.0
+    gateway 192.168.56.1
+    dns-nameservers 8.8.8.8 8.8.4.4
 NET
 mkdir -p "$MNT/etc/network/interfaces.d"
 
