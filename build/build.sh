@@ -29,9 +29,7 @@
 #  Optional for OVA: virtualbox
 #
 #  SETUP:
-#    1. cp credentials.md.example credentials.md
-#    2. Edit credentials.md with your passwords
-#    3. sudo ./build.sh
+#    1. sudo ./build.sh
 #
 #  OUTPUT: Nex-Experience-CTF.ova (import into VirtualBox/VMware)
 # ============================================================
