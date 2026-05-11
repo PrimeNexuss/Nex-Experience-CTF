@@ -52,10 +52,11 @@ assets/*.gif
 **/cache/
 **/logs/
 
-# Challenge runtime files
+# Challenge runtime files (contain hardcoded credentials for CTF setup)
 **/portal/
 **/.hidden/
 **/.secrets/
+challenges/scripts/
 
 # Walkthrough and documentation (keep private)
 # Ignore all walkthrough markdown by default, but keep the VM overview
