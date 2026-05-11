@@ -6,22 +6,34 @@
 #  Output  : Nex-Experience-CTF.ova  (import directly into VirtualBox)
 #
 #  WHY THIS APPROACH:
-#  Preseed late_command requires internet on the target machine at
-#  install time and is fragile. debootstrap builds the entire OS
-#  filesystem locally on YOUR machine — flags, vulns, services and
-#  all — then packs it into a ready-to-run VM disk. This is exactly
-#  how real VulnHub machines are built.
+#  Traditional preseed installers require internet connectivity during
+#  installation and are fragile. This script uses debootstrap + chroot
+#  to build the entire OS filesystem locally — challenges, flags, vulns,
+#  and services are baked into the image before the VM ever boots.
 #
-#  SECURITY NOTE:
-#  Credentials exist ONLY inside the VM. Builders cannot see passwords.
-#  Owner can extract from disk image if needed.
+#  This approach:
+#  • Works offline at VM runtime (no network dependency)
+#  • Produces reproducible builds with identical challenge configurations
+#  • Creates ready-to-run OVA files for immediate VirtualBox/VMware import
+#  • Follows the same methodology used by VulnHub and Hack The Box
 #
-#  REQUIREMENTS ON BUILD MACHINE:
+#  SECURITY MODEL:
+#  • credentials.md is gitignored and never committed to the repository
+#  • Passwords are extracted at build time from the local credentials.md file
+#  • Only the repository owner can build with actual credentials
+#  • All sensitive data exists ONLY inside the VM (not in build artifacts)
+#  • Builders get a working CTF without knowing the passwords
+#
+#  REQUIREMENTS:
 #    sudo apt install debootstrap qemu-utils parted kpartx
-#  Optional: virtualbox (for OVA import)
+#  Optional for OVA: virtualbox
 #
-#  Usage: sudo ./build.sh
-#  Output: Nex-Experience-CTF.ova
+#  SETUP:
+#    1. cp credentials.md.example credentials.md
+#    2. Edit credentials.md with your passwords
+#    3. sudo ./build.sh
+#
+#  OUTPUT: Nex-Experience-CTF.ova (import into VirtualBox/VMware)
 # ============================================================
 set -e
 
