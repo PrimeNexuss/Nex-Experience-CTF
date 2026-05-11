@@ -211,22 +211,37 @@ deb http://security.debian.org/debian-security bookworm-security main contrib no
 SOURCES
 
 # ── Extract credentials from credentials.md on HOST side ─────
+# NOTE: credentials.md is NOT in git (see .gitignore). Owner must create it.
+# This ensures no hardcoded passwords in the repository.
 info "Extracting credentials from credentials.md..."
 CRED_MD="$(pwd)/../credentials.md"
 
-# Extract passwords from credentials.md
-if [ -f "$CRED_MD" ]; then
-  NEXUS_PASS=$(grep -A5 "Primary User Account" "$CRED_MD" | grep -oP 'Password.*`\K[^`]+' | head -1)
-  MAINT_PASS=$(grep -A5 "Maintenance Account" "$CRED_MD" | grep -oP 'Password.*`\K[^`]+' | head -1)
+# Verify credentials.md exists
+if [ ! -f "$CRED_MD" ]; then
+  error "credentials.md not found! Create it with credentials before building.
+See credentials.md.example or documentation for format."
 fi
 
-# Fallback if extraction failed
-[ -z "$NEXUS_PASS" ] && NEXUS_PASS="nexuspass123"
-[ -z "$MAINT_PASS" ] && MAINT_PASS="maint123"
+# Extract passwords from credentials.md
+NEXUS_PASS=$(grep -A5 "Primary User Account" "$CRED_MD" | grep -oP 'Password.*`\K[^`]+' | head -1)
+MAINT_PASS=$(grep -A5 "Maintenance Account" "$CRED_MD" | grep -oP 'Password.*`\K[^`]+' | head -1)
 
-# Generate root password (random, not in creds file)
+# Verify extraction succeeded (no hardcoded fallbacks for security)
+if [ -z "$NEXUS_PASS" ]; then
+  error "Failed to extract nexus password from credentials.md
+Ensure file contains: - **Password**: \`yourpassword\`"
+fi
+
+if [ -z "$MAINT_PASS" ]; then
+  error "Failed to extract maintenance password from credentials.md
+Ensure file contains: - **Password**: \`yourpassword\`"
+fi
+
+# Generate root password (random, not in creds file - for security)
 ROOT_PASS=$(cat /dev/urandom | tr -dc 'A-Za-z0-9!@#$%' | head -c 16)
-[ -z "$ROOT_PASS" ] && ROOT_PASS="R00tN3xus!Fallback"
+if [ -z "$ROOT_PASS" ]; then
+  error "Failed to generate random root password"
+fi
 
 info "Credentials loaded (not logged for security)"
 
