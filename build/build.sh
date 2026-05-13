@@ -724,6 +724,12 @@ if [ -f "$(pwd)/../assets/nex_experience.jpg" ]; then
   info "Copying assets/nex_experience.jpg into chroot web root..."
   mkdir -p "$MNT/var/www/html"
   cp "$(pwd)/../assets/nex_experience.jpg" "$MNT/var/www/html/nex_experience.jpg" || error "Failed to copy nex_experience.jpg into chroot"
+  # Also copy to FTP and SMB directories for accessibility
+  mkdir -p "$MNT/srv/ftp/pub"
+  mkdir -p "$MNT/srv/smb/share"
+  cp "$(pwd)/../assets/nex_experience.jpg" "$MNT/srv/ftp/pub/nex_experience.jpg" || true
+  cp "$(pwd)/../assets/nex_experience.jpg" "$MNT/srv/smb/share/nex_experience.jpg" || true
+  info "Image copied to web, FTP, and SMB directories"
 else
   error "assets/nex_experience.jpg not found in repo; aborting build"
 fi
