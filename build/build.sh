@@ -455,7 +455,9 @@ cat > /etc/samba/smb.conf << 'SMB'
 [global]
    workgroup = WORKGROUP
    map to guest = Bad User
-   server min protocol = NT1
+   server min protocol = SMB2
+   server max protocol = SMB3
+   client min protocol = SMB2
 
 [share]
    path = /srv/smb/share
