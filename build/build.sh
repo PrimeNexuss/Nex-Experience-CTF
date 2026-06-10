@@ -548,8 +548,24 @@ EOF
 # Embed the message in the image using steghide with NO password (empty)
 if [ -f /var/www/html/nex_experience.jpg ]; then
   if command -v steghide >/dev/null 2>&1; then
-    steghide embed -cf /var/www/html/nex_experience.jpg -ef /tmp/nexus_secret.txt -p "" -f 2>/dev/null || echo "[!] steghide embed failed"
-    echo "[*] Steganography: embedded nexus username in image (no password required)"
+    # Try embedding without password (press Enter for empty password)
+    echo "" | steghide embed -cf /var/www/html/nex_experience.jpg -ef /tmp/nexus_secret.txt -f 2>&1
+    if [ $? -eq 0 ]; then
+      echo "[*] Steganography: embedded nexus username in image (no password required)"
+      # Verify the embed worked
+      steghide info /var/www/html/nex_experience.jpg 2>&1 | head -5
+    else
+      echo "[!] steghide embed failed - trying alternative method"
+      # Alternative: embed with a simple password and document it
+      echo "nexus" | steghide embed -cf /var/www/html/nex_experience.jpg -ef /tmp/nexus_secret.txt -p "nexus" -f 2>&1
+      if [ $? -eq 0 ]; then
+        echo "[*] Steganography: embedded nexus username with password 'nexus'"
+        # Update hint file with password
+        sed -i 's/no password required/password: nexus/g' /var/www/html/stego/README.md 2>/dev/null || true
+      else
+        echo "[!] steghide embed completely failed - steganography challenge disabled"
+      fi
+    fi
   else
     echo "[!] steghide not available - steganography challenge disabled"
   fi
