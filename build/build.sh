@@ -76,9 +76,9 @@ info "Creating ${DISK_SIZE} raw disk image..."
 qemu-img create -f raw "$IMG" "$DISK_SIZE"
 
 # ── Partition the image ───────────────────────────────────────
-info "Partitioning disk image with GPT for EFI support..."
+info "Partitioning disk image..."
 parted -s "$IMG" \
-  mklabel gpt \
+  mklabel msdos \
   mkpart primary ext4 1MiB 100% \
   set 1 boot on
 
@@ -797,32 +797,13 @@ info "Credentials secured inside VM only (owner-only access)"
 # ── Install GRUB bootloader into the disk image ──────────────
 # Run from HOST (not chroot) — grub-install needs to see the loop
 # device directly. --boot-directory points into the mounted chroot.
-info "Installing GRUB bootloader with EFI support..."
-
-# Install BIOS bootloader (legacy)
-if grub-install \
+info "Installing GRUB bootloader..."
+grub-install \
   --target=i386-pc \
   --boot-directory="$MNT/boot" \
-  --modules="normal part_gpt ext2 biosdisk linux search search_fs_uuid search_label" \
+  --modules="normal part_msdos ext2 biosdisk linux search search_fs_uuid search_label" \
   --recheck \
-  "$LOOP" 2>/dev/null; then
-  info "BIOS GRUB installed successfully"
-else
-  warn "BIOS GRUB installation failed - EFI only"
-fi
-
-# Install EFI bootloader
-if grub-install \
-  --target=x86_64-efi \
-  --boot-directory="$MNT/boot" \
-  --efi-directory="$MNT/boot/efi" \
-  --removable \
-  --recheck \
-  "$LOOP" 2>/dev/null; then
-  info "EFI GRUB installed successfully"
-else
-  warn "EFI GRUB installation failed - BIOS only"
-fi
+  "$LOOP"
 
 # ── Write GRUB config — Nex-Experience branded ────────────────
 mkdir -p "$MNT/boot/grub"
