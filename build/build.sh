@@ -76,9 +76,9 @@ info "Creating ${DISK_SIZE} raw disk image..."
 qemu-img create -f raw "$IMG" "$DISK_SIZE"
 
 # ── Partition the image ───────────────────────────────────────
-info "Partitioning disk image..."
+info "Partitioning disk image with GPT for EFI support..."
 parted -s "$IMG" \
-  mklabel msdos \
+  mklabel gpt \
   mkpart primary ext4 1MiB 100% \
   set 1 boot on
 
@@ -548,8 +548,8 @@ EOF
 # Embed the message in the image using steghide with NO password (empty)
 if [ -f /var/www/html/nex_experience.jpg ]; then
   if command -v steghide >/dev/null 2>&1; then
-    # Try embedding without password (press Enter for empty password)
-    echo "" | steghide embed -cf /var/www/html/nex_experience.jpg -ef /tmp/nexus_secret.txt -f 2>&1
+    # Try embedding without password using -p "" flag
+    steghide embed -cf /var/www/html/nex_experience.jpg -ef /tmp/nexus_secret.txt -p "" -f 2>&1
     if [ $? -eq 0 ]; then
       echo "[*] Steganography: embedded nexus username in image (no password required)"
       # Verify the embed worked
@@ -557,7 +557,7 @@ if [ -f /var/www/html/nex_experience.jpg ]; then
     else
       echo "[!] steghide embed failed - trying alternative method"
       # Alternative: embed with a simple password and document it
-      echo "nexus" | steghide embed -cf /var/www/html/nex_experience.jpg -ef /tmp/nexus_secret.txt -p "nexus" -f 2>&1
+      steghide embed -cf /var/www/html/nex_experience.jpg -ef /tmp/nexus_secret.txt -p "nexus" -f 2>&1
       if [ $? -eq 0 ]; then
         echo "[*] Steganography: embedded nexus username with password 'nexus'"
         # Update hint file with password
@@ -797,13 +797,32 @@ info "Credentials secured inside VM only (owner-only access)"
 # ── Install GRUB bootloader into the disk image ──────────────
 # Run from HOST (not chroot) — grub-install needs to see the loop
 # device directly. --boot-directory points into the mounted chroot.
-info "Installing GRUB bootloader..."
-grub-install \
+info "Installing GRUB bootloader with EFI support..."
+
+# Install BIOS bootloader (legacy)
+if grub-install \
   --target=i386-pc \
   --boot-directory="$MNT/boot" \
-  --modules="normal part_msdos ext2 biosdisk linux search search_fs_uuid search_label" \
+  --modules="normal part_gpt ext2 biosdisk linux search search_fs_uuid search_label" \
   --recheck \
-  "$LOOP"
+  "$LOOP" 2>/dev/null; then
+  info "BIOS GRUB installed successfully"
+else
+  warn "BIOS GRUB installation failed - EFI only"
+fi
+
+# Install EFI bootloader
+if grub-install \
+  --target=x86_64-efi \
+  --boot-directory="$MNT/boot" \
+  --efi-directory="$MNT/boot/efi" \
+  --removable \
+  --recheck \
+  "$LOOP" 2>/dev/null; then
+  info "EFI GRUB installed successfully"
+else
+  warn "EFI GRUB installation failed - BIOS only"
+fi
 
 # ── Write GRUB config — Nex-Experience branded ────────────────
 mkdir -p "$MNT/boot/grub"
