@@ -581,7 +581,7 @@ The cover image at /var/www/html/nex_experience.jpg contains hidden information.
 ## Extraction Command
 ```bash
 steghide extract -sf nex_experience.jpg -xf output.txt
-# Password: nexus
+# Hint: The password is the same as the username you're looking for
 ```
 
 ## Alternative Methods
@@ -594,7 +594,7 @@ cat > /home/nexus/.hidden/stego_hint.txt << 'EOF'
 Steganography Hint:
 
 The image at /var/www/html/nex_experience.jpg contains embedded data.
-Password required: "nexus"
+The password might be related to what you find inside...
 
 Command: steghide extract -sf /var/www/html/nex_experience.jpg -xf secret.txt
 EOF
