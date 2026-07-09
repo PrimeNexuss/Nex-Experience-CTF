@@ -447,6 +447,7 @@ mkdir -p /srv/ftp/pub
 # Ensure ftp user exists for anonymous access
 id ftp &>/dev/null || useradd -r -d /srv/ftp -s /usr/sbin/nologin ftp 2>/dev/null || true
 echo "Nothing here... or is there?" > /srv/ftp/pub/readme.txt
+echo "nexus" > /srv/ftp/pub/users.txt
 
 # ── Samba — guest share with wordlists ───────────────────────
 mkdir -p /srv/smb/share
@@ -477,6 +478,7 @@ grace
 henry
 iris
 jack
+nexus
 USERS
 
 cat > /srv/smb/share/password.txt << 'PASSWORDS'
