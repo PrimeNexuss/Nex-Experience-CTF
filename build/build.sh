@@ -235,6 +235,7 @@ fi
 # Extract passwords from credentials.md
 NEXUS_PASS=$(grep -A5 "Primary User Account" "$CRED_MD" | grep -oP 'Password.*`\K[^`]+' | head -1)
 MAINT_PASS=$(grep -A5 "Maintenance Account" "$CRED_MD" | grep -oP 'Password.*`\K[^`]+' | head -1)
+PRIME_PASS=$(grep -A5 "Rabbit Hole Account" "$CRED_MD" | grep -oP 'Password.*`\K[^`]+' | head -1)
 
 # Verify extraction succeeded (no hardcoded fallbacks for security)
 if [ -z "$NEXUS_PASS" ]; then
@@ -260,6 +261,7 @@ cat > "$MNT/tmp/ctf_creds.txt" << CREDFILE
 ROOT_PASS=${ROOT_PASS}
 NEXUS_PASS=${NEXUS_PASS}
 MAINT_PASS=${MAINT_PASS}
+PRIME_PASS=${PRIME_PASS}
 CREDFILE
 chmod 600 "$MNT/tmp/ctf_creds.txt"
 
@@ -326,12 +328,14 @@ source /tmp/ctf_creds.txt
 # Log passwords for HOST extraction (log is inside chroot)
 echo "ROOT_PASSWORD=${ROOT_PASS}"
 echo "NEXUS_PASSWORD=${NEXUS_PASS}"
-echo "PRIME_PASSWORD=${MAINT_PASS}"
+echo "PRIME_PASSWORD=${PRIME_PASS}"
+echo "MAINT_PASSWORD=${MAINT_PASS}"
 
 # Use the credentials
 ROOT_PASSWORD="${ROOT_PASS}"
 NEXUS_PASSWORD="${NEXUS_PASS}"
-PRIME_PASSWORD="${MAINT_PASS}"
+PRIME_PASSWORD="${PRIME_PASS}"
+MAINT_PASSWORD="${MAINT_PASS}"
 
 # Securely delete the credentials file
 shred -u /tmp/ctf_creds.txt
@@ -354,6 +358,18 @@ echo 'export PATH="$HOME/bin:$PATH"' >> /home/nexus/.bashrc
 id prime &>/dev/null || useradd -m -s /bin/bash prime
 echo "prime:${PRIME_PASSWORD}" | chpasswd
 echo 'alias sudo="echo \"Not today, hacker.\""' >> /home/prime/.bashrc
+
+# ── maintenance user (for sudo challenge) ───────────────────
+id maintenance &>/dev/null || useradd -m -s /bin/bash maintenance
+echo "maintenance:${MAINT_PASSWORD}" | chpasswd
+
+# ── Weak sudo challenge ───────────────────────────────────────
+# Grant maintenance user NOPASSWD sudo access to vim
+mkdir -p /etc/sudoers.d
+cat > /etc/sudoers.d/maintenance-vim << 'EOF'
+maintenance ALL=(ALL) NOPASSWD: /usr/bin/vim
+EOF
+chmod 440 /etc/sudoers.d/maintenance-vim
 
 # ── MOTD — full Nex-Experience ASCII art ─────────────────────
 cat > /etc/motd << 'MOTD'
@@ -557,6 +573,84 @@ cat > /var/www/html/index.html << 'HTML'
 </body>
 </html>
 HTML
+
+
+# ── SQLi Web Portal Challenge ───────────────────────────────────
+echo "[*] Setting up SQLi web portal..."
+mkdir -p /var/www/html/portal
+
+# Install PHP and SQLite
+apt-get install -y php php-sqlite3 libapache2-mod-php 2>/dev/null || true
+a2enmod php8.2 2>/dev/null || a2enmod php 2>/dev/null || true
+
+# Create SQLite database with vulnerable login
+mkdir -p /var/www/html/portal/data
+cat > /var/www/html/portal/data/users.db << 'DBEND'
+DBEND
+sqlite3 /var/www/html/portal/data/users.db << SQL
+CREATE TABLE users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL,
+    password TEXT NOT NULL,
+    role TEXT NOT NULL
+);
+
+INSERT INTO users (username, password, role) VALUES ('admin', 'admin123', 'admin');
+INSERT INTO users (username, password, role) VALUES ('nexus', '${NEXUS_PASSWORD}', 'user');
+SQL
+
+# Create vulnerable PHP login page
+cat > /var/www/html/portal/index.php << 'PHPEOF'
+<?php
+$db = new SQLite3('/var/www/html/portal/data/users.db');
+
+$message = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $username = $_POST['username'] ?? '';
+    $password = $_POST['password'] ?? '';
+    
+    // VULNERABLE: Direct string concatenation for SQL injection
+    $query = "SELECT username, role FROM users WHERE username = '$username' AND password = '$password'";
+    
+    $result = $db->query($query);
+    if ($result) {
+        $row = $result->fetchArray(SQLITE3_ASSOC);
+        if ($row) {
+            $message = "Welcome, {$row['username']}! Role: {$row['role']}";
+        } else {
+            $message = "Invalid credentials";
+        }
+    } else {
+        $message = "Database error";
+    }
+}
+?>
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Nex Portal</title>
+    <style>
+        body { background:#000; color:#0f0; font-family:monospace; padding:40px; }
+        input { background:#111; color:#0f0; border:1px solid #0f0; padding:10px; margin:5px; }
+        button { background:#0f0; color:#000; border:none; padding:10px 20px; cursor:pointer; }
+    </style>
+</head>
+<body>
+    <h1>Nex Portal Login</h1>
+    <p><?php echo htmlspecialchars($message); ?></p>
+    <form method="POST">
+        <input type="text" name="username" placeholder="Username" required><br>
+        <input type="password" name="password" placeholder="Password" required><br>
+        <button type="submit">Login</button>
+    </form>
+</body>
+</html>
+PHPEOF
+
+chown -R www-data:www-data /var/www/html/portal
+chmod 755 /var/www/html/portal
+chmod 644 /var/www/html/portal/index.php
+chmod 644 /var/www/html/portal/data/users.db
 
 
 # ── Steganography Challenge ──────────────────────────────────

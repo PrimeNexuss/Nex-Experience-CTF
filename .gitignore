@@ -74,7 +74,6 @@ project*/
 
 # Credentials and sensitive files (keep private)
 **/credentials.md
-**/credentials.md.example
 **/creds.md
 **/passwords.md
 **/secrets.md
