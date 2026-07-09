@@ -545,26 +545,17 @@ Password: [REDACTED - find it elsewhere]
 Access the system with: ssh nexus@<target-ip>
 EOF
 
-# Embed the message in the image using steghide with NO password (empty)
+# Embed the message in the image using steghide with password "nexus"
 if [ -f /var/www/html/nex_experience.jpg ]; then
   if command -v steghide >/dev/null 2>&1; then
-    # Try embedding without password using -p "" flag
-    steghide embed -cf /var/www/html/nex_experience.jpg -ef /tmp/nexus_secret.txt -p "" -f 2>&1
+    # Embed with password "nexus" for consistency
+    steghide embed -cf /var/www/html/nex_experience.jpg -ef /tmp/nexus_secret.txt -p "nexus" -f 2>&1
     if [ $? -eq 0 ]; then
-      echo "[*] Steganography: embedded nexus username in image (no password required)"
+      echo "[*] Steganography: embedded nexus username with password 'nexus'"
       # Verify the embed worked
       steghide info /var/www/html/nex_experience.jpg 2>&1 | head -5
     else
-      echo "[!] steghide embed failed - trying alternative method"
-      # Alternative: embed with a simple password and document it
-      steghide embed -cf /var/www/html/nex_experience.jpg -ef /tmp/nexus_secret.txt -p "nexus" -f 2>&1
-      if [ $? -eq 0 ]; then
-        echo "[*] Steganography: embedded nexus username with password 'nexus'"
-        # Update hint file with password
-        sed -i 's/no password required/password: nexus/g' /var/www/html/stego/README.md 2>/dev/null || true
-      else
-        echo "[!] steghide embed completely failed - steganography challenge disabled"
-      fi
+      echo "[!] steghide embed failed - steganography challenge disabled"
     fi
   else
     echo "[!] steghide not available - steganography challenge disabled"
@@ -590,7 +581,7 @@ The cover image at /var/www/html/nex_experience.jpg contains hidden information.
 ## Extraction Command
 ```bash
 steghide extract -sf nex_experience.jpg -xf output.txt
-# Just press Enter when asked for password (no password needed)
+# Password: nexus
 ```
 
 ## Alternative Methods
@@ -603,7 +594,7 @@ cat > /home/nexus/.hidden/stego_hint.txt << 'EOF'
 Steganography Hint:
 
 The image at /var/www/html/nex_experience.jpg contains embedded data.
-No password required to extract - just press Enter when prompted.
+Password required: "nexus"
 
 Command: steghide extract -sf /var/www/html/nex_experience.jpg -xf secret.txt
 EOF
