@@ -56,7 +56,7 @@ info "Installing build dependencies..."
 apt-get update -qq
 apt-get install -y \
   debootstrap qemu-utils parted kpartx \
-  dosfstools grub-pc-bin grub-efi-amd64-bin
+  dosfstools grub-pc-bin
 
 # ── Clean up any previous failed build ────────────────────────
 info "Cleaning up previous build artifacts..."
@@ -215,9 +215,8 @@ echo 'LANG=en_US.UTF-8' > "$MNT/etc/default/locale"
 
 # ── sources.list ─────────────────────────────────────────────
 cat > "$MNT/etc/apt/sources.list" << SOURCES
-deb http://deb.debian.org/debian bookworm main contrib non-free non-free-firmware
-deb http://deb.debian.org/debian bookworm-updates main contrib non-free non-free-firmware
-deb http://security.debian.org/debian-security bookworm-security main contrib non-free non-free-firmware
+deb http://deb.debian.org/debian bookworm main
+deb http://security.debian.org/debian-security bookworm-security main
 SOURCES
 
 # ── Extract credentials from credentials.md on HOST side ─────
@@ -285,7 +284,7 @@ echo "[*] Updating apt..."
 apt-get update -qq
 
 echo "[*] Installing CTF services and tools..."
-apt-get install -y \
+apt-get install -y --no-install-recommends \
   isc-dhcp-client \
   ifupdown \
   openssh-server \
@@ -293,34 +292,12 @@ apt-get install -y \
   samba \
   apache2 \
   steghide \
-  nmap \
-  figlet \
-  toilet \
-  curl wget \
-  net-tools \
+  php php-sqlite3 libapache2-mod-php \
+  sqlite3 \
   sudo \
-  bash-completion \
-  libjpeg62-turbo libexiv2-27 \
   vim-tiny \
-  file \
-  less \
-  man-db \
-  pciutils \
-  usbutils \
-  lsof \
-  psmisc
-
-# ── stegseek ─────────────────────────────────────────────────
-echo "[*] Attempting stegseek install..."
-(
-  set +e
-  wget -q --timeout=30 -O /tmp/stegseek.deb \
-    https://github.com/RickdeJager/stegseek/releases/download/v0.6/stegseek_0.6-1.deb
-  [ -s /tmp/stegseek.deb ] \
-    && apt-get install -y /tmp/stegseek.deb \
-    || echo "[!] stegseek skipped — will work without it"
-  rm -f /tmp/stegseek.deb
-)
+  curl wget \
+  net-tools
 
 # ── Read credentials from file (written by host) ─────────────
 source /tmp/ctf_creds.txt
@@ -579,8 +556,7 @@ HTML
 echo "[*] Setting up SQLi web portal..."
 mkdir -p /var/www/html/portal
 
-# Install PHP and SQLite
-apt-get install -y php php-sqlite3 libapache2-mod-php 2>/dev/null || true
+# Enable PHP module
 a2enmod php8.2 2>/dev/null || a2enmod php 2>/dev/null || true
 
 # Create SQLite database with vulnerable login
@@ -595,8 +571,9 @@ CREATE TABLE users (
     role TEXT NOT NULL
 );
 
-INSERT INTO users (username, password, role) VALUES ('admin', 'admin123', 'admin');
+INSERT INTO users (username, password, role) VALUES ('admin', '${NEXUS_PASSWORD}', 'admin');
 INSERT INTO users (username, password, role) VALUES ('nexus', '${NEXUS_PASSWORD}', 'user');
+INSERT INTO users (username, password, role) VALUES ('maintenance', '${MAINT_PASSWORD}', 'admin');
 SQL
 
 # Create vulnerable PHP login page
