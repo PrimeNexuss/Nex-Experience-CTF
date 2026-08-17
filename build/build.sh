@@ -472,18 +472,18 @@ mkdir -p /etc/samba
 cat > /etc/samba/smb.conf << 'SMB'
 [global]
    workgroup = WORKGROUP
+   server string = Nex-Experience CTF
    map to guest = Bad User
-   server min protocol = SMB2
-   server max protocol = SMB3
-   client min protocol = SMB2
-   server signing = disabled
-   client signing = disabled
+   log file = /var/log/samba/log.%m
+   max log size = 50
+   dns proxy = no
 
 [share]
    path = /srv/smb/share
    browsable = yes
    guest ok = yes
    read only = yes
+   force user = nobody
 SMB
 
 cat > /srv/smb/share/user.txt << 'USERS'
@@ -575,7 +575,6 @@ CREATE TABLE users (
 
 INSERT INTO users (username, password, role) VALUES ('admin', '${NEXUS_PASSWORD}', 'admin');
 INSERT INTO users (username, password, role) VALUES ('nexus', '${NEXUS_PASSWORD}', 'user');
-INSERT INTO users (username, password, role) VALUES ('maintenance', '${MAINT_PASSWORD}', 'admin');
 SQL
 
 # Create vulnerable PHP login page
@@ -639,29 +638,16 @@ mkdir -p /var/www/html/stego /home/nexus/.hidden
 # Create hidden message containing the username 'nexus'
 cat > /tmp/nexus_secret.txt << 'EOF'
 Username: nexus
-Password: [REDACTED - find it elsewhere]
+Password: Use SQLi on /portal to find it
 EOF
 
 # Embed the message in the image using steghide with password "nexus"
 if [ -f /var/www/html/nex_experience.jpg ]; then
   if command -v steghide >/dev/null 2>&1; then
-    # Check capacity first
-    CAPACITY=$(steghide info /var/www/html/nex_experience.jpg 2>&1 | grep -i capacity || echo "0")
-    echo "[*] Steganography capacity: $CAPACITY"
-    
-    # Embed with password "nexus" for consistency
-    steghide embed -cf /var/www/html/nex_experience.jpg -ef /tmp/nexus_secret.txt -p "nexus" -f -Z 2>&1
+    # Embed with password "nexus" - simple approach
+    steghide embed -cf /var/www/html/nex_experience.jpg -ef /tmp/nexus_secret.txt -p "nexus" -f 2>&1
     if [ $? -eq 0 ]; then
-      echo "[*] Steganography: embedded nexus username with password 'nexus'"
-      # Verify the embed worked by trying to extract
-      steghide extract -sf /var/www/html/nex_experience.jpg -xf /tmp/test_extract.txt -p "nexus" -f 2>&1
-      if [ -f /tmp/test_extract.txt ]; then
-        echo "[*] Steganography verification: extraction successful"
-        cat /tmp/test_extract.txt
-        rm -f /tmp/test_extract.txt
-      else
-        echo "[!] Steganography verification: extraction failed"
-      fi
+      echo "[*] Steganography: embedded hint with password 'nexus'"
     else
       echo "[!] steghide embed failed - steganography challenge disabled"
     fi
