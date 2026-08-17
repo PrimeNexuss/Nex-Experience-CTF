@@ -476,6 +476,8 @@ cat > /etc/samba/smb.conf << 'SMB'
    server min protocol = SMB2
    server max protocol = SMB3
    client min protocol = SMB2
+   server signing = disabled
+   client signing = disabled
 
 [share]
    path = /srv/smb/share
@@ -638,22 +640,32 @@ mkdir -p /var/www/html/stego /home/nexus/.hidden
 cat > /tmp/nexus_secret.txt << 'EOF'
 Username: nexus
 Password: [REDACTED - find it elsewhere]
-
-Access the system with: ssh nexus@<target-ip>
 EOF
 
 # Embed the message in the image using steghide with password "nexus"
 if [ -f /var/www/html/nex_experience.jpg ]; then
   if command -v steghide >/dev/null 2>&1; then
+    # Check capacity first
+    CAPACITY=$(steghide info /var/www/html/nex_experience.jpg 2>&1 | grep -i capacity || echo "0")
+    echo "[*] Steganography capacity: $CAPACITY"
+    
     # Embed with password "nexus" for consistency
-    steghide embed -cf /var/www/html/nex_experience.jpg -ef /tmp/nexus_secret.txt -p "nexus" -f 2>&1
+    steghide embed -cf /var/www/html/nex_experience.jpg -ef /tmp/nexus_secret.txt -p "nexus" -f -Z 2>&1
     if [ $? -eq 0 ]; then
       echo "[*] Steganography: embedded nexus username with password 'nexus'"
-      # Verify the embed worked
-      steghide info /var/www/html/nex_experience.jpg 2>&1 | head -5
+      # Verify the embed worked by trying to extract
+      steghide extract -sf /var/www/html/nex_experience.jpg -xf /tmp/test_extract.txt -p "nexus" -f 2>&1
+      if [ -f /tmp/test_extract.txt ]; then
+        echo "[*] Steganography verification: extraction successful"
+        cat /tmp/test_extract.txt
+        rm -f /tmp/test_extract.txt
+      else
+        echo "[!] Steganography verification: extraction failed"
+      fi
     else
       echo "[!] steghide embed failed - steganography challenge disabled"
     fi
+    rm -f /tmp/nexus_secret.txt
   else
     echo "[!] steghide not available - steganography challenge disabled"
   fi
