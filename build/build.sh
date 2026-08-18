@@ -548,6 +548,7 @@ cat > /var/www/html/index.html << 'HTML'
 <h1>You found the web server.</h1>
 <p>Keep looking. The real treasure is hidden elsewhere on this machine.</p>
 <p><em>"The Matrix is everywhere. It is all around us."</em></p>
+<p>Hint: Try directory enumeration. There might be more than meets the eye.</p>
 <!-- Nothing to see here. Move along. -->
 </body>
 </html>
